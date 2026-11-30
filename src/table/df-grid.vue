@@ -1,7 +1,7 @@
 <template>
   <div
     ref="containerRef"
-    v-longpress="($event) => processMouse('longpress', $event)"
+    v-longpress="($event: TouchEvent | MouseEvent) => processMouse('longpress', $event)"
     class="df-grid container d-flex flex-column"
     :class="{ selection: isSelectionActive, exclusion: uSelection.selectionMode.value === 'exclusion' }"
     :style="[`--${templateColumns}`, { '--df-grid-scrollbar-width': `${scrollbarWidth}px` }]"
