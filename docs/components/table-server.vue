@@ -1,5 +1,5 @@
 <template>
-  <div style="display: flex; flex-direction: column; height: 40em">
+  <div class="demo-container" style="display: flex; flex-direction: column; height: 40em">
     <df-grid
       v-model:sort-state="sortState"
       v-model:active-columns="activeColumns"
@@ -245,7 +245,7 @@ function clear() {
 }
 
 :deep(.df-grid.cell) {
-  padding: 0 0.25em;
+  padding-inline: 0.25em;
   white-space: nowrap;
   overflow: hidden;
 }

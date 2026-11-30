@@ -39,11 +39,13 @@ npm install @dynamicforms/vue-grid
 ```
 
 The package has no runtime dependencies of its own — everything it needs is declared as a peer dependency. The filter
-row is built from `@dynamicforms/vuetify-inputs` controls, which render Vuetify components, so an application that
-shows the filter row must also have Vuetify installed and registered.
+row is built from `@dynamicforms/vuetify-inputs` controls, which render Vuetify 4 components, so an application that
+shows the filter row must also have Vuetify (`^4.3.5`) installed and registered. The stylesheet of
+`@dynamicforms/vuetify-inputs` also sizes the grid's icons.
 
 ```typescript
 import { DynamicFormsVueGrid } from '@dynamicforms/vue-grid';
+import '@dynamicforms/vuetify-inputs/styles.css';
 import '@dynamicforms/vue-grid/styles.css';
 
 const app = createApp(MyApp);

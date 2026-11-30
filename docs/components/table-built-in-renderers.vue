@@ -1,5 +1,5 @@
 <template>
-  <div class="built-in-renderers" :style="{ '--columns': columns.length }">
+  <div class="built-in-renderers demo-container" :style="{ '--columns': columns.length }">
     <df-input v-if="schemes" v-model="schemesText" label="URL schemes, comma-separated" />
     <df-grid
       :columns="gridColumns"

@@ -56,10 +56,11 @@ export default defineConfig({
         '@dynamicforms/translatable',
         '@dynamicforms/vue-forms',
         '@dynamicforms/vuetify-inputs',
+        /^date-fns(\/.*)?$/,
         'lodash-es',
         'natural-orderby',
         'vue',
-        'vue-markdown-render',
+        'vue-cached-icon',
         /^vuetify\/.*/,
       ],
       output: {

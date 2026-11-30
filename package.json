@@ -1,7 +1,7 @@
 {
   "name": "@dynamicforms/vue-grid",
   "private": false,
-  "version": "0.9.3",
+  "version": "0.10.0",
   "type": "module",
   "description": "High-performance virtual-scroll data grid for Vue 3 with sorting, filtering, and row selection.",
   "author": "Jure Erznožnik",
@@ -59,14 +59,12 @@
   "peerDependencies": {
     "@dynamicforms/translatable": "^0.3.0",
     "@dynamicforms/vue-forms": "^3.0.0-alpha.5",
-    "@dynamicforms/vuetify-inputs": "^0.16.5",
-    "@mdi/font": "^7.4.47",
+    "@dynamicforms/vuetify-inputs": "^0.17.0",
     "date-fns": "^4.1.0",
     "lodash-es": "^4.17.12",
     "natural-orderby": "^5.0.0",
     "vue": "^3.5.2",
-    "vue-cached-icon": "^3.2.3",
-    "vue-markdown-render": "^2.3.0"
+    "vue-cached-icon": "^3.3.1"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
