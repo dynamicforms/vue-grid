@@ -14,8 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** the stylesheet's rules are in the cascade layer `vuetify-overrides.dynamicforms-vue-grid`, and the
   stylesheet declares Vuetify's layer order (`vuetify-core, vuetify-components, vuetify-overrides, vuetify-utilities,
   vuetify-final`). Vuetify's utility classes and the application's unlayered rules override the grid's rules whatever
-  their specificity; the grid's `!important` declarations win over the application's `!important` declarations of the
-  same properties.
+  their specificity, except the properties the grid declares `!important` (the column tracks of the header and filter
+  row, the column of the shadow grid's card-break item, the collapsed cells of the hidden header copy). Those win over
+  the application's `!important` declarations of the same properties and, the grid's layer being before
+  `vuetify-utilities`, over the `!important` declarations of Vuetify's utility classes.
 - The root element of `df-grid` carries the class `df-component`: the stylesheet of `@dynamicforms/vuetify-inputs`
   sizes every `cached-icon` in the grid at 1.5em of its text, as in the vuetify-inputs components.
 - The peer dependencies `@mdi/font` and `vue-markdown-render` are removed; the grid uses neither.
