@@ -554,11 +554,21 @@ with Vuetify's layer order, so the order is the same whether it loads before or 
 ```
 
 Vuetify's utility classes (`vuetify-utilities`, e.g. `overflow-x-hidden`) and the application's unlayered rules
-override the grid's rules whatever their specificity. A rule such as `.df-grid.cell { padding: 0 }` therefore also
-applies to the cells of the filter row, which the grid pads with `.df-grid.cell.filter-cell { padding: .25em }`; set
-`padding-inline` or exclude `.filter-cell` to keep that padding. The grid's `!important` declarations
-(`grid-template-columns` of the header and filter row, the collapsed hidden header copy) win over the application's
-`!important` declarations of the same properties.
+override the grid's rules whatever their specificity, except the properties the grid declares `!important`. A rule
+such as `.df-grid.cell { padding: 0 }` therefore also applies to the cells of the filter row, which the grid pads with
+`.df-grid.cell.filter-cell { padding: .25em }`; set `padding-inline` or exclude `.filter-cell` to keep that padding.
+
+The grid declares `!important` on these properties:
+
+| Rule | Properties |
+| --- | --- |
+| `.df-grid.container .df-grid.card.header`, `.df-grid.container .df-grid.card.filter-row` | `grid-template-columns` |
+| `.df-grid.shadow-grid.card > .df-grid.cell.df-grid-card-break-item` | `grid-column` |
+| `.df-grid.container .body-grid .df-unanchored .df-grid.cell` (hidden header copy) | `height`, `padding-top`, `padding-bottom`, `border-top-width`, `border-bottom-width` |
+
+An `!important` declaration in an earlier layer wins over `!important` declarations in later layers and unlayered
+ones, so these declarations win over the application's unlayered `!important` declarations of the same properties and
+over the `!important` declarations of Vuetify's utility classes (`vuetify-utilities` comes after `vuetify-overrides`).
 
 ### Icon size
 

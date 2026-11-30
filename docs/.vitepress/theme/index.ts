@@ -5,7 +5,6 @@ import { createVuetify } from 'vuetify'
 import * as components from 'vuetify/components'
 import * as directives from 'vuetify/directives'
 import { DynamicFormsVueGrid } from '../../../src';
-import { CachedIcon } from 'vue-cached-icon';
 
 import '@mdi/font/css/materialdesignicons.css'
 import '@dynamicforms/vuetify-inputs/styles.css';
@@ -25,6 +24,5 @@ export default {
 
     app.use(vuetify);
     app.use(DynamicFormsVueGrid, { registerComponents: true });
-    app.component('CachedIcon', CachedIcon);
   },
 } satisfies Theme

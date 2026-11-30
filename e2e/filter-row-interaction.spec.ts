@@ -111,6 +111,41 @@ test.describe('filter row', () => {
     await expectEveryValue(page, 'language', (v) => v === 'Slovenian');
   });
 
+  test('Tab with the choices menu open closes the menu and leaves the cell; typing and Tab picks', async ({ page }) => {
+    const languages = filterInput(page, 'language');
+    const cell = filterCell(page, 'language');
+    const chips = cell.locator('.v-chip');
+    const menu = page.locator('.v-overlay-container .v-overlay--active');
+    await languages.click();
+    await expect(menu.getByRole('option', { name: /^Slovenian$/ })).toBeVisible();
+
+    await page.keyboard.type('Slov');
+    await page.keyboard.press('Enter');
+    await expect(chips).toHaveCount(1);
+    await expectEveryValue(page, 'language', (v) => v === 'Slovenian');
+
+    // Tab without Escape: the menu closes and focus leaves the cell, skipping the clear button
+    await expect(menu).toHaveCount(1);
+    await page.keyboard.press('Tab');
+    await expect(menu).toHaveCount(0);
+    expect(await cell.evaluate((el) => el.contains(document.activeElement))).toBe(false);
+    await expect(chips).toHaveCount(1);
+    await expectEveryValue(page, 'language', (v) => v === 'Slovenian');
+
+    // typed text and Tab pick the highlighted choice
+    await cell.locator('.v-autocomplete__menu-icon').click();
+    await expect(menu.getByRole('option', { name: /^German$/ })).toBeVisible();
+    await page.keyboard.type('Germ');
+    await page.keyboard.press('Tab');
+    await expect(menu).toHaveCount(0);
+    await expect(chips).toHaveCount(2);
+    await expect(chips.nth(1)).toContainText('German');
+    expect(await cell.evaluate((el) => el.contains(document.activeElement))).toBe(false);
+    await expect
+      .poll(async () => [...new Set(await columnValues(page, 'language'))].sort())
+      .toEqual(['German', 'Slovenian']);
+  });
+
   test('every filter field fits inside its filter cell', async ({ page }) => {
     const cells = grid(page).locator('[data-section="filter"] .filter-cell');
     const boxes = await cells.evaluateAll((elements) =>
