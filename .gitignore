@@ -1,9 +1,10 @@
 /.idea
 /coverage
-/node_modules
+node_modules/
 /dist
 /docs/.vitepress/cache
 /docs/.vitepress/dist
 /test-results
+/.vitest
 /.eslintcache
 /CLAUDE.md

@@ -15,7 +15,7 @@ recipes ("how do I put a clickable icon in a cell", "how do I build a responsive
 ## Components
 
 | Component | Description |
-|-----------|-------------|
+| --- | --- |
 | [`<DfGrid>`](./df-grid) | Main grid component |
 | `<DfGridHeader>` | Header row, filter row and status bar. Rendered by `<DfGrid>`. |
 | `<GridCard>` | Renders one row card from a record and a column list. Used by `<DfGrid>` for each row. |
@@ -39,7 +39,7 @@ directly, without calling `app.use(DynamicFormsVueGrid, ...)` at all, leaves `v-
 ## Concepts
 
 | Topic | Description |
-|-------|-------------|
+| --- | --- |
 | [Column Definitions](./columns) | How to define columns, responsive layouts, and cell renderers |
 | [Sorting](./sorting) | Sort configuration, state, and events |
 | [Filtering](./filtering) | Filter configuration, state, and events |

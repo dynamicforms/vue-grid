@@ -293,6 +293,34 @@ describe('DfGrid — table semantics', () => {
       ]);
     });
 
+    it('starts selection with the row a long press lands on', async () => {
+      let onLongpress: ((event: MouseEvent) => void) | undefined;
+      const longpress = {
+        mounted: (_el: HTMLElement, binding: { value: (event: MouseEvent) => void }) => {
+          onLongpress = binding.value;
+        },
+        unmounted: () => {},
+      };
+      const wrapper = mount(DfGrid, {
+        props: { columns, records, keyField: 'id' },
+        global: { directives: { longpress } },
+      });
+      await settle();
+      const row = recordRows(wrapper)[2].element;
+      const event = new MouseEvent('mousedown', { bubbles: true });
+      Object.defineProperty(event, 'target', { value: row });
+      onLongpress!(event);
+      await settle();
+      expect(recordRows(wrapper).map((r) => r.attributes('aria-selected'))).toEqual([
+        'false',
+        'false',
+        'true',
+        'false',
+        'false',
+        'false',
+      ]);
+    });
+
     it('marks the rows not excluded as selected in exclusion mode', async () => {
       const wrapper = mountGrid({ selectionMode: 'exclusion', selectionKeys: new Set([0]) });
       await settle();

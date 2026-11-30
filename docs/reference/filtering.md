@@ -55,7 +55,7 @@ A record is kept when it satisfies every active filter. A filter whose value is 
 is inactive, and so is a multi-select whose value is an empty array. The comparison depends on `fieldType`:
 
 | `fieldType` | Single value | Multi-select (`choices`) |
-|---|---|---|
+| --- | --- | --- |
 | `'string'` | case-insensitive substring match; a `null`/`undefined` record value never matches | case-insensitive equality of the whole value against any chosen value |
 | `'number'` | `recordValue === Number(filterValue)` | equality against any chosen value, each converted with `Number()` |
 | `'boolean'` | strict equality against the filter value | not supported — the record value is compared against the array itself, which never matches |
@@ -145,7 +145,7 @@ that is `'disabled'` or `'disabled-null'` does not count.
 The bar also shows the record count:
 
 | Condition | Text |
-|-----------|------|
+| --- | --- |
 | `recordCount` prop with `total` | `{matching} of {total} records` |
 | `recordCount` prop without `total` | `{matching} records` |
 | local filtering | `{shownCount} of {loadedCount} records` |

@@ -120,7 +120,7 @@ into `sortState`.
 ### User interaction model
 
 | Interaction | Effect |
-|-------------|--------|
+| --- | --- |
 | Single click on header | Cycles the clicked column unsorted → asc → desc → unsorted (a column limited to `asc` or `desc` alternates between that direction and unsorted) and replaces the whole sort order with just that column |
 | Shift+click or long-press on header | Multi-column sort: appends the column to the end of the current order when it is not yet sorted (a column with no sort configuration is not added), cycles it asc → desc when it is already sorted and `direction` is `'both'`, and removes it from the order otherwise. The other segments keep their positions |
 | Ctrl+click or Alt+click on header | Leaves the sort order unchanged; `sort` and `update:sortState` are still emitted |

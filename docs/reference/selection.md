@@ -10,7 +10,7 @@ type SelectionMode = null | 'selection' | 'exclusion' | 'non-select';
 ```
 
 | Mode | Meaning |
-|------|---------|
+| --- | --- |
 | `null` | Selection is inactive. Normal click events fire as usual. |
 | `'selection'` | The set of selected rows is **opt-in**: only rows whose key is in `selectionKeys` are selected. |
 | `'exclusion'` | The set of selected rows is **opt-out**: all rows are considered selected *except* those whose key is in `selectionKeys`. |
@@ -27,7 +27,7 @@ progress), or when selection should only be triggered by explicit application lo
 Users activate selection mode without any prop wiring:
 
 | Gesture | Effect |
-|---------|--------|
+| --- | --- |
 | **Shift+click** on a data row | Enters `'selection'` mode and toggles the pressed row; while a mode is already active it toggles the row without changing the mode |
 | **Long-press** on a data row | Enters `'selection'` mode. The long-press fires while the button is still held, and the `click` produced when it is released toggles the row a second time, so the row ends up in the state it was in before the gesture |
 | **Click** while selection is active | Toggles the clicked row without changing mode |
@@ -54,21 +54,21 @@ Once active, a status bar appears at the bottom of the header area with:
 ## Props
 
 | Prop | Type | Default | Description |
-|------|------|---------|-------------|
+| --- | --- | --- | --- |
 | `selectionMode` | `SelectionMode` | `null` | Active selection mode. Use with `v-model:selectionMode` for controlled selection. When omitted the grid manages mode internally. |
 | `selectionKeys` | `Set<any>` | — | Set of selected (or excluded) row keys. Use with `v-model:selectionKeys` for controlled selection. When omitted the grid manages the key set internally. |
 
 ## Emits
 
 | Event | Payload | Description |
-|-------|---------|-------------|
+| --- | --- | --- |
 | `update:selectionMode` | `SelectionMode` | Fired when selection mode changes. Use with `v-model:selectionMode`. |
 | `update:selectionKeys` | `Set<any>, 'add' \| 'remove' \| 'clear', key?` | Fired when the key set changes. `action` is `'add'`, `'remove'`, or `'clear'`; `key` is the affected key (absent for `'clear'`). |
 
 ## Slots
 
 | Slot | Scope | Description |
-|------|-------|-------------|
+| --- | --- | --- |
 | `groupActions` | — | Rendered on the right side of the selection status bar. Only visible while selection mode is active. Use it for batch actions (delete selected, export, …). |
 
 ## Uncontrolled mode (internal state)
@@ -160,7 +160,7 @@ without any JavaScript logic.
 ### Container classes
 
 | Class | When applied |
-|-------|-------------|
+| --- | --- |
 | `selection` | Whenever selection mode is active (`'selection'` or `'exclusion'`) |
 | `exclusion` | Additionally when mode is `'exclusion'` (always alongside `selection`) |
 
@@ -169,7 +169,7 @@ without any JavaScript logic.
 These classes are added to each row card **only while selection mode is active**:
 
 | Class | When applied |
-|-------|-------------|
+| --- | --- |
 | `selected` | Row is currently selected |
 | `unselected` | Row is currently not selected |
 
