@@ -113,7 +113,7 @@ The authoritative list is
 object passed to `createTranslatable` there is the whole catalogue:
 
 | Key | English default | Where it appears |
-|-----|-----------------|-------------------|
+| --- | --- | --- |
 | `Loading` | `Loading…` | Summary bar, while `loading` is `true` |
 | `NoData` | `No data` | Summary bar, when `records` is empty |
 | `FilterColumn` | `Filter {column}...` | Filter row's default placeholder, when a filterable column has none of its own |

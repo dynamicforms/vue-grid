@@ -13,7 +13,7 @@ The main grid component. Handles column layout, virtual scrolling, sorting, and 
 ## Props
 
 | Prop | Type | Default |
-|------|------|---------|
+| --- | --- | --- |
 | `columns` | `ResponsiveColumnDefinitions` | — |
 | `records` | `RowValue[]` | — |
 | `keyField` | `string` | — |
@@ -131,7 +131,7 @@ flashes that follow within 1.5 s start progressively dimmer, down to 15 % of thi
 ## Emits
 
 | Event | Payload |
-|-------|---------|
+| --- | --- |
 | `click` | `GridClickEvent` |
 | `click:body` | `RowValue, GridClickEvent` |
 | `click:header` | `GridClickEvent` |
@@ -247,7 +247,7 @@ backend holds is not part of the event; pass it to the status bar with the `reco
 `reasons` lists what changed since the previous event:
 
 | Reason | When |
-|--------|------|
+| --- | --- |
 | `initial` | The event emitted when the grid is created. Carries no other reason. |
 | `filter` | `filterValues` changed. |
 | `sort` | `sortState` changed. |
@@ -273,7 +273,7 @@ function onViewChange({ shownCount, loadedCount }: GridViewChangeEvent) {
 Access these through a template ref on `<df-grid>`.
 
 | Method | Returns | Description |
-|--------|---------|-------------|
+| --- | --- | --- |
 | `reMeasure()` | `Promise<void>` | Re-reads the body grid's own natively-resolved column widths and republishes them onto the header. |
 | `reMeasureLayouts()` | `Promise<void>` | Measures the width every responsive layout needs again and selects the widest layout that fits, or the narrowest when none fits. |
 
@@ -316,7 +316,7 @@ async function onRecordsReplaced() {
 The slots and their scopes are typed by the exported `GridSlots` interface.
 
 | Slot | Scope | Description |
-|------|-------|-------------|
+| --- | --- | --- |
 | `toolbar-start` | — | Rendered at the left side of the toolbar bar above the header. The toolbar wrapper (`div.df-grid-toolbar`) is only rendered when at least one toolbar slot is provided. |
 | `toolbar-end` | — | Rendered at the right side of the toolbar. |
 | `header` | `{ item, rowAttrs, cellAttrs }` | Replaces the entire header row. `item` is a `{ fieldName: label }` map of the active columns, each label a `RenderContentNonCallable` (a function label is called). `rowAttrs` (`id`, `role: 'row'`, `aria-rowindex`) goes on the slot's row element: the table refers to the header row by this `id` in `aria-owns`. `cellAttrs` (`{ role: 'columnheader' }`) goes on each header cell element. Forwarded to `<DfGridHeader>`. |
@@ -376,7 +376,7 @@ target it from CSS or event handlers without relying on internal class names.
 `data-section` values:
 
 | Value | Element | Notes |
-|-------|---------|-------|
+| --- | --- | --- |
 | `toolbar` | `div.df-grid-toolbar` | Present only when `toolbar-start` or `toolbar-end` slot has content |
 | `header` | `df-grid-header` root | Always present |
 | `filter` | Filter row `div` inside header | Present only when `showFilterRow` is `true` |
@@ -397,7 +397,7 @@ mounted when at least one of their two slots has content.
 Every row card carries two more attributes that identify the row it renders:
 
 | Attribute | Value |
-|-----------|-------|
+| --- | --- |
 | `data-pk` | The row's `keyField` value. On the header card it is the literal string `header`. |
 | `data-idx` | The row's 0-based position in the filtered and sorted list. On the header card it is the literal string `header`. |
 
@@ -411,7 +411,7 @@ example `grid.querySelector('.df-grid.card[data-pk="42"]')`.
 The grid exposes a table to assistive technology. Rows and cells carry these attributes:
 
 | Element | Attributes |
-|---------|------------|
+| --- | --- |
 | `div.df-grid-body` | `role="table"`, `aria-label` / `aria-labelledby` / `aria-describedby` from the props, `aria-rowcount`, `aria-owns` |
 | Header row (`.df-grid.card.header`) | `role="row"`, `aria-rowindex="1"`, `id`; its cells `role="columnheader"` |
 | Header cell (default header) | `aria-label`: the column text; `aria-sort`: the direction on the primary sort column (the first `sortState` entry the grid applies), `none` on the unsorted sortable columns |
@@ -534,7 +534,7 @@ source for a complete, worked example.
 Read from your own rules; only `--row-base` isn't set on the grid container itself (see below).
 
 | Property | Value |
-|----------|-------|
+| --- | --- |
 | `--grid-template-columns` | Set on `.df-grid.container`. The body grid's own natively-resolved track list, in pixels, copied onto the header with `grid-template-columns: var(--grid-template-columns) !important`. |
 | `--row-base` | Set per record (and on the hidden header clone that feeds column widths) on an ancestor of that record's cells, not on the container. Advances by `rows` from one mounted record to the next — not the record's own dataset index, see above. Read it in your own `grid-row` rule for every layout, single-row included — see above. |
 | `--df-grid-scrollbar-width` | Set on `.df-grid.container`. The width, in pixels, that the body scroller actually reserves for its vertical scrollbar — measured as the scroller's `offsetWidth` minus its `clientWidth`, and re-measured on every container resize. It is `0` on platforms with overlay scrollbars. The header pads itself by this amount so its columns stay aligned with the body columns they label. |
@@ -599,7 +599,7 @@ This prevents repeated rapid firings while the user holds the scroll position ab
 ### Payload
 
 | Value | Meaning |
-|-------|---------|
+| --- | --- |
 | positive (`amount > 0`) | Overscroll past the **bottom** of the list (pull-to-load-more) |
 | negative (`amount < 0`) | Overscroll past the **top** of the list (pull-to-refresh) |
 

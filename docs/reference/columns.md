@@ -15,7 +15,7 @@ function createColumn<R extends keyof RendererOptionsMap>(
 ```
 
 | Parameter | Type | Description |
-|-----------|------|-------------|
+| --- | --- | --- |
 | `fieldName` | `string` | Property name on the row data object, read as a direct property access — dotted paths are not resolved. Also used as a CSS class on cells. |
 | `label` | `RenderContent` | Column header label. See [Labels](#labels). |
 | `renderer` | `keyof RendererOptionsMap` | Cell renderer to use. Defaults to `'plain'`. See [Cell Renderers](./renderers). |
@@ -203,7 +203,7 @@ identifying the grid instance; it is what the numeric renderers register their p
 what releases it when the grid unmounts. The returned members are all computed refs:
 
 | Member | Description |
-|--------|-------------|
+| --- | --- |
 | `active` | Name of the active layout: the `activeColumns` prop, or the first layout's name when the prop is unset. |
 | `builtColumns` | All layouts, each carrying `name`, `cssClass` and `columns`. |
 | `activeColumnsDefinition` | The entry of `builtColumns` that is currently active. |

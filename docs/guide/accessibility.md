@@ -9,7 +9,7 @@ layout and the visual result are the same with or without a screen reader.
 A grid is accessible only with a name. Give it one of the two props:
 
 | Prop | Rendered as | Use |
-|------|-------------|-----|
+| --- | --- | --- |
 | `ariaLabel` | `aria-label` | The name as text. |
 | `ariaLabelledby` | `aria-labelledby` | The `id` of a visible element (usually a heading) that names the grid. |
 
@@ -72,7 +72,7 @@ them.
 ## Keyboard
 
 | Key | Where | Action |
-|-----|-------|--------|
+| --- | --- | --- |
 | <kbd>Tab</kbd> | | Moves focus through the sort buttons of the sortable column headers, the filter inputs, the selection bar buttons and the record list, in document order. |
 | <kbd>↑</kbd> / <kbd>↓</kbd> / <kbd>Page Up</kbd> / <kbd>Page Down</kbd> / <kbd>Home</kbd> / <kbd>End</kbd> | Record list | Scrolls the records. |
 | <kbd>Enter</kbd> / <kbd>Space</kbd> | Sort button | Sorts by the column, as a click on the header cell does. |

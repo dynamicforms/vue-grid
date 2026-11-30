@@ -6,7 +6,7 @@ Every column has a `renderer` that determines how its value is displayed. Render
 ## Built-in renderers
 
 | Renderer | Input type | Description |
-|----------|------------|-------------|
+| --- | --- | --- |
 | `plain` | any | Renders the value inside a `div` as text. |
 | `int` | number | Integer. Supports locale-aware formatting. |
 | `float` | number | Floating-point number, formatted with `Intl.NumberFormat`. Fraction digits are controlled through `locale.localeOptions`. |
