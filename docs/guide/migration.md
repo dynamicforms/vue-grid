@@ -28,8 +28,8 @@ The stylesheet puts every rule into the cascade layer `vuetify-overrides.dynamic
 - An application rule that needed `!important` only to beat the grid's rules no longer needs it.
 - The properties the grid declares `!important` (the column tracks of the header and filter row, the column of the
   shadow grid's card-break item, the collapsed cells of the hidden header copy) now win over the application's
-  `!important` declarations of the same properties and, the grid's layer being before `vuetify-utilities`, over the
-  `!important` declarations of Vuetify's utility classes.
+  unlayered `!important` declarations of the same properties and, the grid's layer being before `vuetify-utilities`,
+  over the `!important` declarations of Vuetify's utility classes.
 
 ### Icons in the grid
 

@@ -141,7 +141,9 @@ test.describe('filter row', () => {
     await expect(chips).toHaveCount(2);
     await expect(chips.nth(1)).toContainText('German');
     expect(await cell.evaluate((el) => el.contains(document.activeElement))).toBe(false);
-    await expectEveryValue(page, 'language', (v) => v === 'Slovenian' || v === 'German');
+    await expect
+      .poll(async () => [...new Set(await columnValues(page, 'language'))].sort())
+      .toEqual(['German', 'Slovenian']);
   });
 
   test('every filter field fits inside its filter cell', async ({ page }) => {

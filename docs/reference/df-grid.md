@@ -567,8 +567,8 @@ The grid declares `!important` on these properties:
 | `.df-grid.container .body-grid .df-unanchored .df-grid.cell` (hidden header copy) | `height`, `padding-top`, `padding-bottom`, `border-top-width`, `border-bottom-width` |
 
 An `!important` declaration in an earlier layer wins over `!important` declarations in later layers and unlayered
-ones, so these declarations win over the application's `!important` declarations of the same properties and over the
-`!important` declarations of Vuetify's utility classes (`vuetify-utilities` comes after `vuetify-overrides`).
+ones, so these declarations win over the application's unlayered `!important` declarations of the same properties and
+over the `!important` declarations of Vuetify's utility classes (`vuetify-utilities` comes after `vuetify-overrides`).
 
 ### Icon size
 
