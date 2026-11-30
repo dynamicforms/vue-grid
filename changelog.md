@@ -5,6 +5,27 @@ All notable changes to `@dynamicforms/vue-grid` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.0] - 2026-11-30
+
+### Changed
+
+- **Breaking:** requires `@dynamicforms/vuetify-inputs` `^0.17.0`, and with it Vuetify `^4.3.5`, and
+  `vue-cached-icon` `^3.3.1`.
+- **Breaking:** the stylesheet's rules are in the cascade layer `vuetify-overrides.dynamicforms-vue-grid`, and the
+  stylesheet declares Vuetify's layer order (`vuetify-core, vuetify-components, vuetify-overrides, vuetify-utilities,
+  vuetify-final`). Vuetify's utility classes and the application's unlayered rules override the grid's rules whatever
+  their specificity; the grid's `!important` declarations win over the application's `!important` declarations of the
+  same properties.
+- The root element of `df-grid` carries the class `df-component`: the stylesheet of `@dynamicforms/vuetify-inputs`
+  sizes every `cached-icon` in the grid at 1.5em of its text, as in the vuetify-inputs components.
+- The peer dependencies `@mdi/font` and `vue-markdown-render` are removed; the grid uses neither.
+
+### Fixed
+
+- The bundle imports `vue-cached-icon` and `date-fns` from the application instead of containing its own copies. The
+  grid's icons share the application's icon cache and icon providers (`registerIconProvider`), and the `CachedIcon`
+  that `registerComponents` registers is the application's.
+
 ## [0.9.3] - 2026-11-28
 
 ### Fixed

@@ -1,5 +1,54 @@
 # Migration guide
 
+## 0.9.x → 0.10.0
+
+0.10.0 requires `@dynamicforms/vuetify-inputs` 0.17, which runs on Vuetify 4 only. There is a
+[checklist](#checklist-for-0-10-0) at the end of this section.
+
+### Vuetify 4 and vuetify-inputs 0.17
+
+Upgrade the application to Vuetify 4 and `@dynamicforms/vuetify-inputs` 0.17 following the
+[vuetify-inputs migration guide](https://docs.velis.si/dynamicforms/vuetify-inputs/guide/migration). The filter row's
+controls change with it: the typography follows Material Design 3, and the choices filter handles the keyboard as the
+select of vuetify-inputs 0.17 does.
+
+```bash
+npm install @dynamicforms/vue-grid@^0.10.0 @dynamicforms/vuetify-inputs@^0.17.0 vuetify@^4.3.5 vue-cached-icon@^3.3.1
+```
+
+### The styles are in a cascade layer
+
+The stylesheet puts every rule into the cascade layer `vuetify-overrides.dynamicforms-vue-grid`
+([Cascade layer](/reference/df-grid#cascade-layer)):
+
+- The application's unlayered rules and Vuetify's utility classes now override the grid's rules whatever their
+  specificity. An application rule that lost to a more specific grid rule now applies, e.g. `.df-grid.cell { padding:
+  0 .25em }` also sets the padding of the filter row's cells; write `padding-inline` or exclude `.filter-cell`.
+- An application rule that needed `!important` only to beat the grid's rules no longer needs it.
+- The grid's own `!important` declarations (`grid-template-columns` of the header and filter row) now win over the
+  application's `!important` declarations of the same properties.
+
+### Icons in the grid
+
+vuetify-inputs 0.17 no longer sizes every `cached-icon` of the application; it sizes the icons inside elements with the
+class `df-component`. The grid's root element carries that class, so the icons in the grid — its own and those the
+application renders in cells — stay at 1.5em ([Icon size](/reference/df-grid#icon-size)). Import
+`@dynamicforms/vuetify-inputs/styles.css`; without it they render at 1em.
+
+### `@mdi/font` and `vue-markdown-render` are not peer dependencies
+
+The grid uses neither. Keep them installed only where the application itself uses them, e.g. `@mdi/font` for a
+Vuetify icon set that uses the MDI font.
+
+### Checklist for 0.10.0
+
+1. Upgrade to Vuetify `^4.3.5`, `@dynamicforms/vuetify-inputs` `^0.17.0` and `vue-cached-icon` `^3.3.1`, following the
+   vuetify-inputs checklist.
+2. Import `@dynamicforms/vuetify-inputs/styles.css`.
+3. Check the application's rules on grid elements (`.df-grid.cell`, `.df-grid.card`, the filter row): they now override
+   the grid's rules; remove `!important` that only fought the grid.
+4. Remove `@mdi/font` and `vue-markdown-render` if nothing else in the application uses them.
+
 ## 0.8.x → 0.9.0
 
 ### Column labels are render content

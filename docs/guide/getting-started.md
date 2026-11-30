@@ -10,10 +10,14 @@ description: 'Install @dynamicforms/vue-grid, register the Vue 3 plugin and rend
 npm install @dynamicforms/vue-grid
 ```
 
+The filter row renders `@dynamicforms/vuetify-inputs` controls, which need Vuetify 4 (`^4.3.5`). The stylesheet of
+`@dynamicforms/vuetify-inputs` styles them and sizes the grid's icons ([Icon size](/reference/df-grid#icon-size)).
+
 In your `main.ts`:
 
 ```typescript
 import { DynamicFormsVueGrid } from '@dynamicforms/vue-grid';
+import '@dynamicforms/vuetify-inputs/styles.css';
 import '@dynamicforms/vue-grid/styles.css';
 
 const app = createApp(MyApp);

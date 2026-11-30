@@ -541,6 +541,43 @@ Read from your own rules; only `--row-base` isn't set on the grid container itse
 
 `--card-position` runs the other way — you set it, the grid reads it. See [Row-anchor position](#row-anchor-position).
 
+## Stylesheet
+
+### Cascade layer
+
+Every rule of `@dynamicforms/vue-grid/styles.css` is in the cascade layer `vuetify-overrides.dynamicforms-vue-grid`, a
+sub-layer of Vuetify's `vuetify-overrides`, next to the layer of `@dynamicforms/vuetify-inputs`. The stylesheet starts
+with Vuetify's layer order, so the order is the same whether it loads before or after Vuetify's:
+
+```css
+@layer vuetify-core, vuetify-components, vuetify-overrides, vuetify-utilities, vuetify-final;
+```
+
+Vuetify's utility classes (`vuetify-utilities`, e.g. `overflow-x-hidden`) and the application's unlayered rules
+override the grid's rules whatever their specificity. A rule such as `.df-grid.cell { padding: 0 }` therefore also
+applies to the cells of the filter row, which the grid pads with `.df-grid.cell.filter-cell { padding: .25em }`; set
+`padding-inline` or exclude `.filter-cell` to keep that padding. The grid's `!important` declarations
+(`grid-template-columns` of the header and filter row, the collapsed hidden header copy) win over the application's
+`!important` declarations of the same properties.
+
+### Icon size
+
+The root element of `<df-grid>` carries the class `df-component` of `@dynamicforms/vuetify-inputs`. Its stylesheet
+(`@dynamicforms/vuetify-inputs/styles.css`) sets the custom properties `--cached-icon-size: 1.5em` and
+`--cached-icon-descent: .1667em` on that class, so every `cached-icon` in the grid — the loading and no-data icons, the
+selection bar's buttons and the icons the application renders in cells — is 1.5em of its text, the size of a `v-icon`,
+as in the filter row's inputs. The grid has no values of its own: without the vuetify-inputs stylesheet the icons render
+at `vue-cached-icon`'s 1em.
+
+Override the properties on the grid or on any element inside it:
+
+```css
+/* every icon of <df-grid class="my-grid"> */
+.my-grid {
+  --cached-icon-size: 1.25em;
+}
+```
+
 ## Row CSS classes
 
 Every data row card has the class `even` or `odd`, by its 0-based index in the displayed records (index 0 is `even`).
