@@ -1,5 +1,5 @@
 <template>
-  <div class="a11y-demo">
+  <div class="a11y-demo demo-container">
     <div class="a11y-demo-controls">
       <v-btn @click="showFilterRow = !showFilterRow">{{ showFilterRow ? 'Hide filter row' : 'Show filter row' }}</v-btn>
       <v-btn @click="empty = !empty">{{ empty ? 'Restore records' : 'Remove all records' }}</v-btn>
@@ -75,7 +75,7 @@ const shownRecords = computed(() => (empty.value ? [] : records));
 }
 
 :deep(.df-grid.cell) {
-  padding: 0 0.25em;
+  padding-inline: 0.25em;
   white-space: nowrap;
 }
 

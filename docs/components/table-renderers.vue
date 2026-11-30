@@ -1,5 +1,12 @@
 <template>
-  <df-grid :columns="columns" :records="records" key-field="id" style="height: 24em" selection-mode="non-select" />
+  <df-grid
+    class="demo-container"
+    :columns="columns"
+    :records="records"
+    key-field="id"
+    style="height: 24em"
+    selection-mode="non-select"
+  />
 </template>
 
 <script setup lang="ts">

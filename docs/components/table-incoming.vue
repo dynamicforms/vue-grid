@@ -1,5 +1,5 @@
 <template>
-  <div ref="demoRef" class="my-demo-app" style="display: flex; flex-direction: column; gap: 8px">
+  <div ref="demoRef" class="my-demo-app demo-container" style="display: flex; flex-direction: column; gap: 8px">
     <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap">
       <v-btn color="primary" @click="addRecords('end')">Add at bottom</v-btn>
       <v-btn color="secondary" @click="addRecords('start')">Add at top</v-btn>

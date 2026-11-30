@@ -1,5 +1,5 @@
 <template>
-  <div :class="[fullScreenClass, 'my-demo-app']" style="display: flex; flex-direction: column">
+  <div :class="[fullScreenClass, 'my-demo-app', 'demo-container']" style="display: flex; flex-direction: column">
     <div class="py-4 text-center">
       <v-btn @click="fullScreenClass = fullScreenClass === '' ? 'full-screen' : ''">
         {{ fullScreenButtonText }}
@@ -551,7 +551,7 @@ function addRows(count: number) {
 :deep(.df-grid.cell) {
   border: 1px solid darkgray;
   border-radius: 4px;
-  padding: 0 0.25em;
+  padding-inline: 0.25em;
 }
 
 :deep(.df-record-grid.three-row .df-grid.cell.title),
