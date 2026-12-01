@@ -380,17 +380,26 @@ function onFilter({ filterValues }: GridFilterEvent) {
   reload();
 }
 
-async function reload() {
+// a sort or filter change while a request is pending starts a new one; only the latest request's answer is applied
+let latestRequest = 0;
+
+async function request(from: number, apply: (page: any[]) => void) {
+  const token = ++latestRequest;
   loading.value = true;
-  records.value = await fetchPage(0, sortState.value, currentFilters.value);
-  loading.value = false;
+  try {
+    const page = await fetchPage(from, sortState.value, currentFilters.value);
+    if (token === latestRequest) apply(page);
+  } finally {
+    if (token === latestRequest) loading.value = false;
+  }
 }
 
-async function loadNextPage() {
-  loading.value = true;
-  const page = await fetchPage(records.value.length, sortState.value, currentFilters.value);
-  records.value = [...records.value, ...page];
-  loading.value = false;
+function reload() {
+  return request(0, (page) => (records.value = page));
+}
+
+function loadNextPage() {
+  return request(records.value.length, (page) => (records.value = [...records.value, ...page]));
 }
 ```
 
@@ -411,8 +420,9 @@ async function loadNextPage() {
 `@filter` fires on every filter input change, keystrokes included, and the grid does not debounce it — debounce
 inside `onFilter` when each change should start a request. `@load` fires when the user scrolls within 200px of the
 end **and** `loading` is `false`; keeping `:loading="true"` for the duration of each fetch is what suppresses
-duplicate `@load` events while a page is in flight, so `reload()` and `loadNextPage()` don't need to guard against
-re-entrancy themselves.
+duplicate `@load` events while a page is in flight. `@sort` and `@filter` fire while `loading` is `true`, so a page
+requested before a sort or filter change can answer after it: `request()` applies only the answer to the latest
+request.
 
 The grid only knows the records it has. To show the backend's counts in the status bar, pass them with
 `recordCount`, e.g. `:record-count="{ matching: response.count }"` together with `show-status-bar`.
