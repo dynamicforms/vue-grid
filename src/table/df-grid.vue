@@ -515,6 +515,15 @@ watch(
 // `GridEmits.load` contract.
 const LOAD_DISTANCE = 200;
 
+// `load` without a scroll (mount, re-render) is emitted only when the records differ from those at the previous `load`:
+// a page answered with no records, or a failed one, would otherwise ask again on every render.
+let recordsAtLoad: string | null = null;
+let userScrolled = false;
+function recordsSignature(): string {
+  const last = props.records.at(-1);
+  return `${props.records.length}:${String(last?.[props.keyField])}`;
+}
+
 const onBodyScrollSettle = throttle(() => {
   const el = bodyGridRef.value;
   if (!el) return;
@@ -537,10 +546,20 @@ const onBodyScrollSettle = throttle(() => {
     if (start !== null && end !== null) props.recentlyAdded.setVisibleRange({ start, end: end + 1 });
   }
 
+  const scrolled = userScrolled;
+  userScrolled = false;
   if (!props.loading && el.scrollHeight - el.scrollTop - el.clientHeight <= LOAD_DISTANCE) {
-    emit('load', 'vertical');
+    const signature = recordsSignature();
+    if (scrolled || signature !== recordsAtLoad) {
+      recordsAtLoad = signature;
+      emit('load', 'vertical');
+    }
   }
 }, 100);
+function onBodyScroll() {
+  userScrolled = true;
+  onBodyScrollSettle();
+}
 
 const uSelection = useSelection(props, emit);
 const { processMouse } = useGridMouseEvents(
@@ -718,7 +737,7 @@ onMounted(() => {
   measureReservedBlockGap();
   syncHeaderColumns();
   onBodyScrollSettle();
-  bodyGridRef.value?.addEventListener('scroll', onBodyScrollSettle, { passive: true });
+  bodyGridRef.value?.addEventListener('scroll', onBodyScroll, { passive: true });
   resizeObserver = new ResizeObserver((entries) => {
     entries.forEach((entry) => {
       if (entry.target === bodyGridRef.value) {
@@ -768,7 +787,7 @@ onMounted(() => {
 onUnmounted(() => {
   resizeObserver?.disconnect();
   rowResizeObserver?.disconnect();
-  bodyGridRef.value?.removeEventListener('scroll', onBodyScrollSettle);
+  bodyGridRef.value?.removeEventListener('scroll', onBodyScroll);
   // Cancel pending trailing-edge invocations — without this, a throttle window open at unmount
   // time fires later against a detached bodyGridRef for no purpose.
   syncHeaderColumns.cancel();

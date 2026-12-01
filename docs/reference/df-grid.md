@@ -180,7 +180,11 @@ and the sort state the grid would apply. See [Sorting → User interaction model
 [`GridViewChangeEvent`](#gridviewchangeevent).
 
 `load` — fired when the user scrolls within 200 px of the end of the list and the grid is not in loading state. Use
-this to fetch and append the next page. Set `:loading="true"` while fetching to suppress duplicate events.
+this to fetch and append the next page. Set `:loading="true"` while fetching to suppress duplicate events. Without a
+scroll (on mount, after a render) `load` is fired only while the end of the list is within 200 px and the records
+differ in number or last key from those at the previous `load`, so a grid whose first pages leave the viewport unfilled
+asks for further pages. A page answered with no records, or a failed fetch, is asked for again on the user's next
+scroll.
 
 `excessive-scroll` — fired when the user overscrolls past the `excessiveScrollThreshold`. Payload is the signed
 displacement in pixels: positive = past the bottom, negative = past the top. Re-fires only after 1 second has

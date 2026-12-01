@@ -240,8 +240,11 @@ export interface GridEmits extends SelectionEmits {
   /**
    * Fired when the user scrolls within 200px of the end of the list **and** `loading` is
    * `false`. Use this to fetch and append the next page of records. Setting `:loading="true"`
-   * while fetching suppresses duplicate events until the fetch completes. `direction` is always
-   * `'vertical'` — the grid only scrolls vertically.
+   * while fetching suppresses duplicate events until the fetch completes. Without a scroll (on
+   * mount, after a render) it is fired only while the end of the list is within 200px and the
+   * records differ in number or last key from those at the previous `load`: a page answered with
+   * no records, or a failed fetch, is asked for again on the user's next scroll. `direction` is
+   * always `'vertical'` — the grid only scrolls vertically.
    */
   load: [direction: 'vertical' | 'horizontal'];
 
