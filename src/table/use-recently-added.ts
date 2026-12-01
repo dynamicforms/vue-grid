@@ -44,7 +44,8 @@ export interface UseRecentlyAdded {
   /** The currently visible row index range as reported by the grid. Read-only for consumers. */
   visibleRange: Ref<{ start: number; end: number }>;
   /**
-   * True for 300 ms after any addRecentlyAdded call. The grid uses this to suppress
+   * True for 300 ms after any addRecentlyAdded call and after a record it listed arrives in
+   * `records` later. The grid uses this to suppress
    * click/tap events during the content-shift window (prevents the "inbox shift" mis-click).
    * Scroll, wheel, swipe and pinch events are NOT affected.
    */
@@ -143,13 +144,17 @@ export function useRecentlyAdded(records: Ref<RowValue[]>, keyField: MaybeRef<st
     if (isAddingTimer !== null) clearTimeout(isAddingTimer);
   });
 
-  function addRecentlyAdded(pks: any[], timeout = DEFAULT_TIMEOUT) {
-    // Suppress click/tap for 300 ms to prevent mis-clicks during content shift.
+  // Suppresses click/tap for 300 ms to prevent mis-clicks during content shift.
+  function raiseIsAdding() {
     isAdding.value = true;
     if (isAddingTimer !== null) clearTimeout(isAddingTimer);
     isAddingTimer = setTimeout(() => {
       isAdding.value = false;
     }, 300);
+  }
+
+  function addRecentlyAdded(pks: any[], timeout = DEFAULT_TIMEOUT) {
+    raiseIsAdding();
 
     // Capture the visible range NOW (before the virtual scroll has a chance to
     // update it in response to the records mutation). Virtual-scroll fires
@@ -185,8 +190,8 @@ export function useRecentlyAdded(records: Ref<RowValue[]>, keyField: MaybeRef<st
     return missing;
   }
 
-  // pks added before their records arrived: the arcs flash when the records arrive while the pks are still listed,
-  // judged by the range visible then
+  // pks added before their records arrived: the arcs flash and `isAdding` is raised when the records arrive while the
+  // pks are still listed, judged by the range visible then
   const awaitingRecords = reactive(new Set<any>());
   // reads the records only while a pk is awaited
   watch(
@@ -201,7 +206,10 @@ export function useRecentlyAdded(records: Ref<RowValue[]>, keyField: MaybeRef<st
           arrived.push(pk);
         }
       });
-      if (arrived.length > 0) flashFor(arrived, visibleRange.value);
+      if (arrived.length > 0) {
+        raiseIsAdding();
+        flashFor(arrived, visibleRange.value);
+      }
     },
   );
 

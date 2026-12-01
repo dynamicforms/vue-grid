@@ -13,8 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with no records, or a failed fetch, repeated the request without end until the user scrolled away. Without a scroll,
   `load` is fired only once the records changed in number or last key since the previous `load`.
 - `useRecentlyAdded`: a record that arrives in `records` after `addRecentlyAdded` was called for its pk flashes the top
-  or bottom arc and, above the viewport, keeps the rows on screen in place. The arcs flashed only for records already in
-  `records` on the next tick.
+  or bottom arc, above the viewport keeps the rows on screen in place, and raises `isAdding` for 300 ms. The arcs
+  flashed only for records already in `records` on the next tick, and `isAdding` ran only from the call.
 
 ## [0.10.0] - 2026-11-30
 

@@ -97,7 +97,8 @@ recentlyAdded.visibleRange.value
 recentlyAdded.triggerTopArc()
 recentlyAdded.triggerBottomArc()
 
-// True for 300 ms after each addRecentlyAdded call. While it is true the grid ignores click,
+// True for 300 ms after each addRecentlyAdded call, and after a record it listed arrives later
+// (while still listed). While it is true the grid ignores click,
 // double-click and long-press, so a row arriving under the finger cannot be mis-clicked.
 // Scrolling, wheel, swipe and pinch are unaffected.
 recentlyAdded.isAdding.value

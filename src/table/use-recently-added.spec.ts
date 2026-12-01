@@ -496,6 +496,19 @@ describe('useRecentlyAdded', () => {
       expect(api.topArcFlashTick.value).toBe(delayMs === null ? 0 : 1);
     });
 
+    it('ignores clicks for 300 ms after the record arrives', async () => {
+      const { api, records } = mountComposable(rows(10));
+      api.setVisibleRange({ start: 0, end: 8 });
+
+      api.addRecentlyAdded([42], 1000);
+      await arrive(records, [...rows(3), { id: 42, name: 'new' }, ...rows(10).slice(3)]);
+      const afterArrival = api.isAdding.value;
+      await vi.advanceTimersByTimeAsync(299);
+      const shortlyAfter = api.isAdding.value;
+
+      expect([afterArrival, shortlyAfter]).toEqual(delayMs === null ? [false, false] : [true, true]);
+    });
+
     it('does not flash for a record that arrives after its entry expired', async () => {
       const { api, records } = mountComposable(rows(10));
       api.setVisibleRange({ start: 4, end: 8 });
