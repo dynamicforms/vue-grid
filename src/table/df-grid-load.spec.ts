@@ -3,7 +3,7 @@
  *
  * Infinite scroll as an app wires it (cookbook recipe): `@load` sets `loading`, asks a server for the next page and
  * appends it. Every scenario runs with each server timing an app produces: an answer at once (resolved promise), on
- * the next macrotask, after the grid's throttles and animations (400 ms), and a rejection.
+ * the next macrotask, after the grid's throttles and animations (400 ms), and a rejection, at once and after 400 ms.
  *
  * JSDOM has no layout: the body scroller's `scrollHeight` follows the record count (30 px a record) and `scrollTop`
  * is what the simulated user last scrolled to.
@@ -55,8 +55,9 @@ const ROW_HEIGHT = 30;
 const VIEWPORT = 400;
 const columns = [{ fieldName: 'name', label: 'Name' }];
 
-type Timing = 'immediate' | 'macrotask' | 'delayed' | 'rejected';
-const TIMINGS: Timing[] = ['immediate', 'macrotask', 'delayed', 'rejected'];
+type Timing = 'immediate' | 'macrotask' | 'delayed' | 'rejected' | 'rejected later';
+const TIMINGS: Timing[] = ['immediate', 'macrotask', 'delayed', 'rejected', 'rejected later'];
+const fails = (timing: Timing) => timing.startsWith('rejected');
 // longer than the grid's 100 ms throttles and the 300 ms isAdding window
 const DELAYED_MS = 400;
 
@@ -74,6 +75,8 @@ function answer<T>(timing: Timing, value: () => T): Promise<T> {
       return wait(0).then(value);
     case 'delayed':
       return wait(DELAYED_MS).then(value);
+    case 'rejected later':
+      return wait(DELAYED_MS).then(() => Promise.reject(new Error('server error')));
     default:
       return Promise.reject(new Error('server error'));
   }
@@ -201,7 +204,13 @@ function mountApp({ timing, total, pageSize, initial, minRenderedRows = 1000 }: 
     await settle();
   }
 
-  return { wrapper, records, requests, scrollToEnd, scrollTo, reload, shown };
+  /** The app empties the grid and leaves the first page to the grid's `load`. */
+  function clear() {
+    serverRows = rows(2000, total);
+    records.value = [];
+  }
+
+  return { wrapper, records, requests, scrollToEnd, scrollTo, reload, clear, shown };
 }
 
 async function settle() {
@@ -234,7 +243,7 @@ describe('DfGrid — infinite scroll with server answers at every timing', () =>
       await app.scrollToEnd();
 
       expect(app.requests.value).toBe(requestsBefore + 1);
-      const expected = timing === 'rejected' ? 30 : 60;
+      const expected = fails(timing) ? 30 : 60;
       expect(app.shown()).toHaveLength(expected);
       expect(app.shown().at(-1)).toBe(`Row ${expected - 1}`);
       expect(app.wrapper.find('.df-summary-loading').exists()).toBe(false);
@@ -288,7 +297,7 @@ describe('DfGrid — infinite scroll with server answers at every timing', () =>
       await app.reload(8);
       await app.scrollTo(0);
 
-      if (timing === 'rejected') {
+      if (fails(timing)) {
         expect(app.shown()).toEqual([]);
         expect(app.wrapper.find('.df-summary-no-data').exists()).toBe(true);
       } else {
@@ -298,7 +307,7 @@ describe('DfGrid — infinite scroll with server answers at every timing', () =>
     });
   });
 
-  describe.each(TIMINGS.filter((t) => t !== 'rejected'))('server answers: %s', (timing) => {
+  describe.each(TIMINGS.filter((t) => !fails(t)))('server answers: %s', (timing) => {
     it('fills an empty grid page by page until the viewport is full, without a scroll', async () => {
       const app = mountApp({ timing, total: 100, pageSize: 5, initial: 0 });
       await settle();
@@ -311,12 +320,28 @@ describe('DfGrid — infinite scroll with server answers at every timing', () =>
     });
   });
 
-  it('asks once for an empty grid whose server rejects, not again without a scroll', async () => {
-    const app = mountApp({ timing: 'rejected', total: 100, pageSize: 5, initial: 0 });
+  it('asks for the first page again after the app empties the grid', async () => {
+    const app = mountApp({ timing: 'immediate', total: 100, pageSize: 30, initial: 0 });
     await settle();
+    expect(app.shown()).toHaveLength(30);
+    const requestsBefore = app.requests.value;
+
+    app.clear();
     await settle();
 
-    expect(app.requests.value).toBe(1);
-    expect(app.wrapper.find('.df-summary-no-data').exists()).toBe(true);
+    expect(app.requests.value).toBe(requestsBefore + 1);
+    expect(app.shown()).toEqual(rows(2000, 30).map((r) => r.name));
   });
+
+  it.each(['rejected', 'rejected later'] as const)(
+    'asks once for an empty grid whose server rejects, not again without a scroll: %s',
+    async (timing) => {
+      const app = mountApp({ timing, total: 100, pageSize: 5, initial: 0 });
+      await settle();
+      await settle();
+
+      expect(app.requests.value).toBe(1);
+      expect(app.wrapper.find('.df-summary-no-data').exists()).toBe(true);
+    },
+  );
 });
