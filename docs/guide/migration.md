@@ -31,6 +31,20 @@ The stylesheet puts every rule into the cascade layer `vuetify-overrides.dynamic
   unlayered `!important` declarations of the same properties and, the grid's layer being before `vuetify-utilities`,
   over the `!important` declarations of Vuetify's utility classes.
 
+::: warning Cell padding in the filter row
+The filter row's cells carry `df-grid cell filter-cell`, and the grid sets their padding (`.25em`) with
+`.df-grid.cell.filter-cell`. The common application rule `.df-grid.container .df-grid.cell { padding: … }` matches
+them too and, unlayered, overrides that padding: a vertical padding above `.25em` makes the filter row taller. Exclude
+the filter row's cells from the rule:
+
+```css
+.df-grid.container .df-grid.cell:not(.filter-cell) {
+  padding: .5em .25em;
+}
+```
+
+:::
+
 ### Icons in the grid
 
 vuetify-inputs 0.17 no longer sizes every `cached-icon` of the application; it sizes the icons inside elements with the
