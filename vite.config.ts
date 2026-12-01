@@ -81,6 +81,8 @@ export default defineConfig({
         'src/table/index.ts',
         'src/table/helpers/index.ts',
         'src/table/cell-renderers/index.ts',
+        // test helpers, run only by the specs
+        'src/test-utils/**',
       ],
     },
     server: {
