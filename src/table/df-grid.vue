@@ -515,14 +515,16 @@ watch(
 // `GridEmits.load` contract.
 const LOAD_DISTANCE = 200;
 
-// `load` without a scroll (mount, re-render) is emitted only when the records differ from those at the previous `load`:
-// a page answered with no records, or a failed one, would otherwise ask again on every render.
-let recordsAtLoad: string | null = null;
+// `load` without a scroll (mount, re-render) is emitted only when the records changed in number or last key since the
+// previous `load`: a page answered with no records, or a failed one, would otherwise ask again on every render.
+let recordsChangedSinceLoad = true;
 let userScrolled = false;
-function recordsSignature(): string {
-  const last = props.records.at(-1);
-  return `${props.records.length}:${String(last?.[props.keyField])}`;
-}
+watch(
+  () => `${props.records.length}:${String(props.records.at(-1)?.[props.keyField])}`,
+  () => {
+    recordsChangedSinceLoad = true;
+  },
+);
 
 const onBodyScrollSettle = throttle(() => {
   const el = bodyGridRef.value;
@@ -549,9 +551,8 @@ const onBodyScrollSettle = throttle(() => {
   const scrolled = userScrolled;
   userScrolled = false;
   if (!props.loading && el.scrollHeight - el.scrollTop - el.clientHeight <= LOAD_DISTANCE) {
-    const signature = recordsSignature();
-    if (scrolled || signature !== recordsAtLoad) {
-      recordsAtLoad = signature;
+    if (scrolled || recordsChangedSinceLoad) {
+      recordsChangedSinceLoad = false;
       emit('load', 'vertical');
     }
   }
