@@ -13,6 +13,8 @@ When you call `addRecentlyAdded(pks, timeout?)`:
 - The grid applies the `state-adding` CSS class to rows whose pk is in the list.
 - If any pk maps to a row **above** the current viewport, a flash arc appears at the **top** of the body.
 - If any pk maps to a row **below** the current viewport, a flash arc appears at the **bottom**.
+- A pk whose record is not in `records` yet (e.g. a push announces a record the app then fetches) is judged when the
+  record arrives, if the pk is still in the list then, against the viewport at that moment.
 - Each pk is removed from the list `timeout` ms (default 250) after its latest add. Adding a pk that is still in the
   list restarts its timeout and its `timeSinceAdded`.
 
@@ -95,7 +97,8 @@ recentlyAdded.visibleRange.value
 recentlyAdded.triggerTopArc()
 recentlyAdded.triggerBottomArc()
 
-// True for 300 ms after each addRecentlyAdded call. While it is true the grid ignores click,
+// True for 300 ms after each addRecentlyAdded call, and after a record it listed arrives later
+// (while still listed). While it is true the grid ignores click,
 // double-click and long-press, so a row arriving under the finger cannot be mis-clicked.
 // Scrolling, wheel, swipe and pinch are unaffected.
 recentlyAdded.isAdding.value

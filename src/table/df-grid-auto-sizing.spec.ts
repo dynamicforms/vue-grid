@@ -390,6 +390,31 @@ describe('DfGrid — column auto-sizing', () => {
       expect(wrapper.emitted('update:activeColumns')?.at(-1)).toEqual(['narrow']);
     });
 
+    // the app's first page arrives at once, on the next macrotask, after the grid's throttles, or never (the request
+    // fails)
+    it.each([
+      ['immediate', 0],
+      ['macrotask', 1],
+      ['delayed', 400],
+      ['rejected', null],
+    ] as const)('picks the layout that fits the first page when it arrives: %s', async (_timing, delayMs) => {
+      const wrapper = mountGrid({ records: [] });
+      const arrived =
+        delayMs === null
+          ? Promise.resolve()
+          : new Promise<void>((resolve) => {
+              const arrive = () => wrapper.setProps({ records }).then(resolve);
+              if (delayMs === 0) arrive();
+              else setTimeout(arrive, delayMs);
+            });
+      resizeCallback.fn!([{ contentRect: { width: 300 } } as ResizeObserverEntry], {} as ResizeObserver);
+      await arrived;
+      await resizeContainer(wrapper, 300);
+
+      // with records `wide` needs 400px; the header alone fits it in 200px
+      expect(wrapper.emitted('update:activeColumns')?.at(-1)).toEqual([delayMs === null ? 'wide' : 'narrow']);
+    });
+
     it('measures again when more records become available to sample', async () => {
       const wrapper = mountGrid({ records: records.slice(0, 2) });
       await settle();

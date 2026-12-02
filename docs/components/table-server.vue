@@ -19,6 +19,18 @@
       </template>
       <template #toolbar-end>
         <div style="display: flex; align-items: center; gap: 8px; padding: 4px 8px">
+          <label style="font-size: 0.9em">
+            Server answers
+            <select v-model="latency" class="server-latency">
+              <option value="instant">at once</option>
+              <option value="next-task">on the next task</option>
+              <option value="slow">after 0.8–1.6 s</option>
+              <option value="fails">with an error</option>
+            </select>
+          </label>
+          <span v-if="error" class="server-error" style="color: rgb(var(--v-theme-error)); font-size: 0.9em">
+            {{ error }}
+          </span>
           <span v-if="total > 0" style="opacity: 0.7; font-size: 0.9em">{{ records.length }} / {{ total }}</span>
           <v-btn size="small" variant="tonal" :loading="loading && !records.length" @click="initialLoad">
             {{ records.length ? 'Reload' : 'Load data' }}
@@ -108,44 +120,72 @@ function applyFiltersAndSort(sort: SortState, filters: Record<string, any>): any
   return result;
 }
 
-function randomDelay() {
-  return 800 + Math.random() * 800;
+type Latency = 'instant' | 'next-task' | 'slow' | 'fails';
+const latency = ref<Latency>('slow');
+const error = ref('');
+
+/** The simulated server's answer with the timing chosen in the toolbar. */
+function serverAnswer<T>(value: () => T): Promise<T> {
+  const after = (ms: number) =>
+    new Promise<T>((resolve, reject) => {
+      setTimeout(() => {
+        if (latency.value === 'fails') reject(new Error('The server did not answer'));
+        else resolve(value());
+      }, ms);
+    });
+  switch (latency.value) {
+    case 'instant':
+      return Promise.resolve(value());
+    case 'next-task':
+      return after(0);
+    case 'fails':
+      return after(300);
+    default:
+      return after(800 + Math.random() * 800);
+  }
 }
 
 // Guards against out-of-order responses: a filter/sort change started while the previous one is
-// still pending must win once both eventually resolve, not whichever's randomDelay() happens to
-// be shorter. Every load bumps this and captures its own value; a response only applies if it's
-// still the latest by the time its delay elapses, so an in-flight request never has to be
-// blocked (and its own trigger silently dropped) just to keep this simple.
+// still pending must win once both eventually resolve, not whichever answer happens to arrive
+// first. Every load bumps this and captures its own value; a response only applies if it's
+// still the latest when it arrives, so an in-flight request never has to be blocked (and its own
+// trigger silently dropped) just to keep this simple.
 let loadToken = 0;
+
+/** Asks the server for `rows`; the answer is applied only while no newer request has started. */
+async function request(rows: () => any[], apply: (page: any[]) => void) {
+  const token = ++loadToken;
+  loading.value = true;
+  error.value = '';
+  try {
+    const page = await serverAnswer(rows);
+    if (token === loadToken) apply(page);
+  } catch (e) {
+    if (token === loadToken) error.value = (e as Error).message;
+  } finally {
+    if (token === loadToken) loading.value = false;
+  }
+}
 
 // Load first page — resets everything. Called on initial load, sort, filter, or reload.
 function initialLoad() {
-  const token = ++loadToken;
-  loading.value = true;
   records.value = [];
   serverResult = applyFiltersAndSort(sortState.value, currentFilters.value);
   total.value = serverResult.length;
-
-  setTimeout(() => {
-    if (token !== loadToken) return;
-    records.value = serverResult.slice(0, PAGE_SIZE);
-    loading.value = false;
-  }, randomDelay());
+  request(
+    () => serverResult.slice(0, PAGE_SIZE),
+    (page) => (records.value = page),
+  );
 }
 
 // Append next page — called by @load when user scrolls near the end.
 function loadNextPage() {
   if (loading.value || records.value.length >= total.value) return;
-  const token = ++loadToken;
-  loading.value = true;
-
   const from = records.value.length;
-  setTimeout(() => {
-    if (token !== loadToken) return;
-    records.value = [...records.value, ...serverResult.slice(from, from + PAGE_SIZE)];
-    loading.value = false;
-  }, randomDelay());
+  request(
+    () => serverResult.slice(from, from + PAGE_SIZE),
+    (page) => (records.value = [...records.value, ...page]),
+  );
 }
 
 function onSort({ suggestedSort }: GridSortEvent) {
@@ -161,6 +201,7 @@ function onFilter({ filterValues }: GridFilterEvent) {
 function clear() {
   loadToken++; // invalidate any in-flight request so it can't repopulate records after this
   loading.value = false;
+  error.value = '';
   records.value = [];
   total.value = 0;
   serverResult = [];
@@ -168,6 +209,14 @@ function clear() {
 </script>
 
 <style scoped>
+.server-latency {
+  border: 1px solid rgba(128, 128, 128, 0.5);
+  border-radius: 4px;
+  padding: 0 4px;
+  color: inherit;
+  background: transparent;
+}
+
 .grid-class {
   height: 40em;
 }

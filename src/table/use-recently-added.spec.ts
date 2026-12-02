@@ -427,6 +427,102 @@ describe('useRecentlyAdded', () => {
   });
 
   // -------------------------------------------------------------------------
+  // An app announces a created record and gets the record itself from its server: the records arrive at once (same
+  // tick), on the next macrotask, after 400 ms, or never (the request fails).
+  describe.each([
+    ['immediate', 0],
+    ['macrotask', 1],
+    ['delayed', 400],
+    ['rejected', null],
+  ] as const)('records arriving after the add: %s', (_timing, delayMs) => {
+    async function arrive(records: Ref<RowValue[]>, next: RowValue[]) {
+      if (delayMs === null) {
+        await vi.advanceTimersByTimeAsync(600);
+        return;
+      }
+      if (delayMs === 0) records.value = next;
+      else {
+        setTimeout(() => {
+          records.value = next;
+        }, delayMs);
+      }
+      await vi.advanceTimersByTimeAsync(delayMs);
+      await nextTick();
+    }
+
+    it('flashes the top arc for a record that lands above the viewport', async () => {
+      const { api, records } = mountComposable(rows(10));
+      api.setVisibleRange({ start: 4, end: 8 });
+
+      api.addRecentlyAdded([42], 1000);
+      await arrive(records, [{ id: 42, name: 'new' }, ...rows(10)]);
+
+      expect(api.topArcFlashTick.value).toBe(delayMs === null ? 0 : 1);
+      expect(api.topInsertedPks.value).toEqual(delayMs === null ? [] : [42]);
+      expect(api.isPendingAdd(42)).toBe(true);
+    });
+
+    it('flashes the bottom arc for a record that lands below the viewport', async () => {
+      const { api, records } = mountComposable(rows(10));
+      api.setVisibleRange({ start: 0, end: 4 });
+
+      api.addRecentlyAdded([42], 1000);
+      await arrive(records, [...rows(10), { id: 42, name: 'new' }]);
+
+      expect(api.bottomArcFlashTick.value).toBe(delayMs === null ? 0 : 1);
+      expect(api.topArcFlashTick.value).toBe(0);
+    });
+
+    it('stays quiet for a record that lands where the user can see it', async () => {
+      const { api, records } = mountComposable(rows(10));
+      api.setVisibleRange({ start: 0, end: 8 });
+
+      api.addRecentlyAdded([42], 1000);
+      await arrive(records, [...rows(3), { id: 42, name: 'new' }, ...rows(10).slice(3)]);
+
+      expect(api.topArcFlashTick.value).toBe(0);
+      expect(api.bottomArcFlashTick.value).toBe(0);
+    });
+
+    it('flashes once, however often the records change while the pk is listed', async () => {
+      const { api, records } = mountComposable(rows(10));
+      api.setVisibleRange({ start: 4, end: 8 });
+
+      api.addRecentlyAdded([42], 1000);
+      await arrive(records, [{ id: 42, name: 'new' }, ...rows(10)]);
+      records.value = [{ id: 43, name: 'other' }, ...records.value];
+      await nextTick();
+
+      expect(api.topArcFlashTick.value).toBe(delayMs === null ? 0 : 1);
+    });
+
+    it('ignores clicks for 300 ms after the record arrives', async () => {
+      const { api, records } = mountComposable(rows(10));
+      api.setVisibleRange({ start: 0, end: 8 });
+
+      api.addRecentlyAdded([42], 1000);
+      await arrive(records, [...rows(3), { id: 42, name: 'new' }, ...rows(10).slice(3)]);
+      const afterArrival = api.isAdding.value;
+      await vi.advanceTimersByTimeAsync(299);
+      const shortlyAfter = api.isAdding.value;
+
+      expect([afterArrival, shortlyAfter]).toEqual(delayMs === null ? [false, false] : [true, true]);
+    });
+
+    it('does not flash for a record that arrives after its entry expired', async () => {
+      const { api, records } = mountComposable(rows(10));
+      api.setVisibleRange({ start: 4, end: 8 });
+
+      api.addRecentlyAdded([42], 100);
+      await vi.advanceTimersByTimeAsync(150);
+      records.value = [{ id: 42, name: 'new' }, ...rows(10)];
+      await nextTick();
+
+      expect(api.topArcFlashTick.value).toBe(0);
+    });
+  });
+
+  // -------------------------------------------------------------------------
   describe('recently updated', () => {
     it('marks updated pks as pending until the default timeout', () => {
       const { api } = mountComposable(rows(3));

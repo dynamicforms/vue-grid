@@ -5,6 +5,17 @@ All notable changes to `@dynamicforms/vue-grid` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.1] - 2026-12-01
+
+### Fixed
+
+- `load` is no longer fired again after every render while the end of the list stays within 200 px: a page answered
+  with no records, or a failed fetch, repeated the request without end until the user scrolled away. Without a scroll,
+  `load` is fired only once the records changed in number or last key since the previous `load`.
+- `useRecentlyAdded`: a record that arrives in `records` after `addRecentlyAdded` was called for its pk flashes the top
+  or bottom arc, above the viewport keeps the rows on screen in place, and raises `isAdding` for 300 ms. The arcs
+  flashed only for records already in `records` on the next tick, and `isAdding` ran only from the call.
+
 ## [0.10.0] - 2026-11-30
 
 ### Changed
