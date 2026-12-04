@@ -26,7 +26,7 @@ import { RenderableValue } from '@dynamicforms/vuetify-inputs';
 import { computed, type ComputedRef, hasInjectionContext, inject, type InjectionKey } from 'vue';
 
 import { RendererOptionsMap, RenderersMap, RowValue, wrapWithPrePost } from '../cell-renderers';
-import { ColumnDefinition } from '../columns';
+import { ColumnDefinition, columnRedrawKey, type InternalColumnDefinition } from '../columns';
 
 export interface FormattedDataProps {
   item: RowValue;
@@ -54,6 +54,8 @@ function renderCell(
   column: ColumnDefinition<keyof RendererOptionsMap>,
   renderers: RenderersMap,
 ): RenderableValue {
+  // read for its dependency: the column's `redrawColumn` renders all its cells again
+  void (column as Partial<InternalColumnDefinition>)[columnRedrawKey]?.value;
   const value = item[column.fieldName];
   const rendererOptions = column.rendererOptions;
   const nullHandler = column.rendererOptions?.nullHandler as keyof RenderersMap;

@@ -102,6 +102,14 @@ describe('numbers.ts', () => {
       expect(result).toContain('opacity: .5">00<');
     });
 
+    it('should pad with a decimal point as the separator', () => {
+      const paddedOptions = { ...mockOptions, locale: 'en-GB', padToLength: 5 };
+      floatGridColumnCreate(gridId, paddedOptions);
+
+      expect(int(123, paddedOptions)).toBe('<span style="opacity: .5">00</span>123');
+      expect(int(123.45, paddedOptions)).toBe('<span style="opacity: .5">00</span>123');
+    });
+
     it('should work with different locales', () => {
       const deOptions = { ...mockOptions, locale: 'de-DE' };
       floatGridColumnCreate(gridId, deOptions);

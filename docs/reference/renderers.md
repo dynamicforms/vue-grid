@@ -241,6 +241,10 @@ renderer again. The renderer runs again:
 A plain (non-reactive) record or `rendererOptions` object changed in place shows the change once the grid gets a new
 `records` or `columns` array; reactive records show it at once.
 
+Other state a renderer reads (a lookup table, a setting, the current time) is reactive: a cell rendered from a plain
+variable keeps its value after the variable changes, also when its row scrolls out of view and back and on a layout
+switch. A renderer that shows a time relative to now reads a reactive clock, e.g. a `ref` set every minute.
+
 Each grid mounts its own copy of the rendered value: a component a renderer returns is mounted for every row of the
 body window and, while the layouts are measured, for `secondaryShadowCount` rows in each of two shadow grids per layout.
 

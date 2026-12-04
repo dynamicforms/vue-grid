@@ -15,7 +15,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   column in four layouts of a 5000-record grid calls its renderer 126 times on load instead of 366 (records arriving
   after mount) or 491 (records present at mount). A new `columns` array makes new internal column copies, so
   `rendererOptions` changed in place apply; a new `records` array drops the rendered values, so cells rendered from
-  then on show records changed in place. `useColumns()` returns the internal copies as `internalColumns`.
+  then on show records changed in place. `useColumns()` returns the internal copies as `internalColumns`. Other state
+  a renderer reads is reactive: a cell rendered from a plain variable (a lookup table, the current time) keeps its value
+  on a layout switch and when its row scrolls out of view and back.
+
+### Fixed
+
+- `padToLength: 'auto'` (`int`, `float`, `decimal`) no longer throws `options.redrawColumn is not a function` in the
+  grid body. When the column's longest integer part or fraction grows, all its cells are rendered again and pad to the
+  same width.
+- `int` with `padToLength` renders the padded value; with a locale whose decimal separator is `.` (e.g. `en-GB`) the
+  cell was empty.
 
 ## [0.10.2] - 2026-12-03
 

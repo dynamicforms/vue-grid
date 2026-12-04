@@ -25,7 +25,7 @@ import {
   renderContentText,
 } from '@dynamicforms/vuetify-inputs';
 import { filter, find, isArray, isEmpty, isNumber, isObject, isString } from 'lodash-es';
-import { computed } from 'vue';
+import { computed, shallowRef, type ShallowRef } from 'vue';
 
 import { CellRendererTransformer, gridColumnCreate, RendererOptionsMap } from './cell-renderers';
 import { CellOptionsInternal, columnIdOption, columnNameOption, gridIdOption } from './cell-renderers/internal-exports';
@@ -124,9 +124,27 @@ function isResponsiveDefinition(columns: ResponsiveColumnDefinitions): columns i
   return ('name' in firstDefinition || 'cssClass' in firstDefinition) && 'columns' in firstDefinition;
 }
 
+/** Key of the counter a column's cells read; `redrawColumn` of the column's renderer options increments it. */
+export const columnRedrawKey = Symbol('column-redraw');
+
 export type InternalColumnDefinition = ColumnDefinition<keyof RendererOptionsMap> & {
   rendererOptions: CellOptionsInternal;
+  [columnRedrawKey]: ShallowRef<number>;
 };
+
+/** Returns `redrawColumn` for a column: increments `redraw` once in the next microtask, however often it is called. */
+function redrawScheduler(redraw: ShallowRef<number>) {
+  let scheduled = false;
+  return () => {
+    if (scheduled) return;
+    scheduled = true;
+    // a renderer calls it while a cell renders: the increment waits until the render is done
+    queueMicrotask(() => {
+      scheduled = false;
+      redraw.value++;
+    });
+  };
+}
 
 /**
  * Returns a function that makes the grid's internal copy of a column definition: its renderer options carry the grid's
@@ -142,9 +160,11 @@ function internalColumnFactory(gridId: symbol) {
     opt[gridIdOption] = gridId;
     opt[columnNameOption] = column.fieldName;
     opt[columnIdOption] = Symbol('grid-column');
+    const redraw = shallowRef(0);
+    opt.redrawColumn = redrawScheduler(redraw);
 
     gridColumnCreate(gridId, column.renderer as keyof RendererOptionsMap, opt);
-    const internal = { ...column, rendererOptions: opt };
+    const internal: InternalColumnDefinition = { ...column, rendererOptions: opt, [columnRedrawKey]: redraw };
     made.set(column, internal);
     return internal;
   };

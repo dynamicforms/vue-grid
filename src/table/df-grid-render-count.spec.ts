@@ -141,4 +141,13 @@ describe('DfGrid renders a cell again', () => {
     await wrapper.setProps({ columns: [...columns] });
     expect(bodyCell(wrapper, 'v')).toBe('1234,5');
   });
+
+  it("for every cell of a column whose `padToLength: 'auto'` width grew", async () => {
+    const columns = [createColumn('v', 'V', 'int', { rendererOptions: { locale: 'en-GB', padToLength: 'auto' } })];
+    const records = [5, 123, 12345, 42].map((v, id) => ({ id, v }));
+    const wrapper = mount(DfGrid, { props: { columns, records, keyField: 'id' }, global });
+    await flushPromises();
+    const cells = wrapper.findAll('[data-section="body"] .df-anchored .df-grid.cell.v').map((cell) => cell.text());
+    expect(cells).toEqual(['00005', '00123', '12345', '00042']);
+  });
 });

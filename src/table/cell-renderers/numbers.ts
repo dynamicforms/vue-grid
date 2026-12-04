@@ -71,7 +71,8 @@ export interface IntOptions extends CellOptions {
   padToLength?: number | 'auto';
 }
 
-export const float = (value: number | string, options: CellOptionsInternal<IntOptions>): string => {
+/** Formats the value with the column's measurement; with `padToLength: 'auto'` it grows the measurement first. */
+function formatMeasured(value: number | string, options: CellOptionsInternal<IntOptions>): string {
   const msr = measurements[options[columnIdOption]];
   const v = Number.isNaN(Number.parseFloat(<string>value)) ? String(value) : msr.format(<number>value);
 
@@ -87,18 +88,24 @@ export const float = (value: number | string, options: CellOptionsInternal<IntOp
     msr.recreateFormatter();
     options.redrawColumn();
   }
+  return v;
+}
 
-  return escapeHtml(v)
+/** Escapes a formatted number; the leading zeros of its integer part and trailing zeros of its fraction are dim. */
+const dimPadding = (v: string): string =>
+  escapeHtml(v)
     .replace(/^(0+)(?=\d)/, (match: any) => `<span style="opacity: .5">${match}</span>`)
     .replace(/\D\d*?(0+)$/, (match, zeros) => match.replace(zeros, `<span style="opacity: .5">${zeros}</span>`));
-};
+
+export const float = (value: number | string, options: CellOptionsInternal<IntOptions>): string =>
+  dimPadding(formatMeasured(value, options));
 
 export const int = (value: number | string, options: CellOptionsInternal<IntOptions>): string => {
   const msr = measurements[options[columnIdOption]];
-  const res = float(value, options);
-  let fractionLen = msr.getFraction(res).length;
+  const v = formatMeasured(value, options);
+  let fractionLen = msr.getFraction(v).length;
   if (fractionLen) fractionLen++; // include the decimal separator
-  return res.substring(0, res.length - fractionLen);
+  return dimPadding(v.substring(0, v.length - fractionLen));
 };
 
 export function floatGridColumnCreate(gridId: symbol, options: CellOptionsInternal<IntOptions>) {
