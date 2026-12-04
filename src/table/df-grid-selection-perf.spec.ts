@@ -1,41 +1,10 @@
 /**
  * @file df-grid-selection-perf.spec.ts
  *
- * Performance regression test: switching selectionMode must not re-render grid cards.
- *
- * === The bug ===
- *
- * `internalColumns` of `useColumns()` read `uSelection.selectionMode.value` so
- * Vue would mark the computed dirty whenever selection mode changed. On the next render pass
- * the computed re-ran, produced a new array with new object references, and passed it as
- * `:columns` to every visible GridCard. Every GridCard's `useFormattedData.formattedData`
- * recomputed (O(rows × columns) cell renders). With 500 visible rows this took >1 second.
- *
- * An additional side-effect: `floatGridColumnCreate` stored each newly-created Symbol in
- * `measurements`, so every selectionMode toggle leaked O(columns) entries.
- *
- * === The fix ===
- *
- * Remove `selectionMode` from the computed's dependency set — don't read `selMode` inside
- * `internalColumns`. The CSS-variable cascade problem (GPU compositing
- * boundary) is already solved by the `watch(isSelectionActive)` handler that sets
- * `--grid-template-columns` directly on each `.virtual-scroll-item` element.
- * Row-class changes (selected / unselected) are handled by the reactive `:class` binding
- * in the template; GridCard itself never needs to know about selection state.
- *
- * === What this test file checks ===
- *
- * 1. [PERF] `gridColumnCreate` is NOT called when selectionMode changes.
- *    `gridColumnCreate` is invoked once per column inside `internalColumns`.
- *    Calling it on selectionMode change proves the computed re-evaluated unnecessarily.
- *    *** This test FAILS until the fix is applied. ***
- *
- * 2. [PERF] The `columns` prop reference passed to GridCards is stable across selectionMode
- *    changes. The mock GridCard records the most-recent `columns` ref it received. With the
- *    bug the ref changes (new array from the re-evaluated computed); with the fix it stays
- *    the same (Vue returns the cached computed value). A stable ref means GridCard's
- *    `useFormattedData.formattedData` doesn't recompute — O(rows × columns) work is saved.
- *    *** This test FAILS until the fix is applied. ***
+ * Switching `selectionMode` keeps the grid's internal column copies (`internalColumns` of `useColumns()`): no column
+ * is registered with the renderers again (`gridColumnCreate`), and every row card gets the same `columns` array, so no
+ * cell renders again. The width of the selection column is set through `--grid-template-columns` on each row
+ * element; row classes (selected / unselected) come from the `:class` binding.
  */
 
 import { flushPromises, mount } from '@vue/test-utils';
@@ -186,11 +155,7 @@ describe('DfGrid — selection mode switch performance', () => {
   });
 
   // -----------------------------------------------------------------------
-  // *** THIS TEST FAILS UNTIL THE FIX IS APPLIED ***
-  //
-  // `gridColumnCreate` is called once per column inside `internalColumns`.
-  // If it fires when only `selectionMode` changes (columns are identical), the computed
-  // re-evaluated due to the `selMode` reactive dependency — that is the bottleneck.
+  // `gridColumnCreate` registers each internal column copy; a selection mode switch makes none.
   it('[PERF] gridColumnCreate not called when selectionMode toggles on', async () => {
     const wrapper = mountGrid(null);
     await flushPromises();
@@ -200,13 +165,10 @@ describe('DfGrid — selection mode switch performance', () => {
     await wrapper.setProps({ selectionMode: 'selection' });
     await flushPromises();
 
-    // With the bug: called once per column because `internalColumns` re-ran.
-    // With the fix: columns didn't change, computed is cached → 0 calls.
     expect(gridColumnCreate).toHaveBeenCalledTimes(0);
   });
 
   // -----------------------------------------------------------------------
-  // *** THIS TEST FAILS UNTIL THE FIX IS APPLIED ***
   it('[PERF] gridColumnCreate not called when selectionMode toggles off', async () => {
     const wrapper = mountGrid('selection');
     await flushPromises();
@@ -220,15 +182,8 @@ describe('DfGrid — selection mode switch performance', () => {
   });
 
   // -----------------------------------------------------------------------
-  // *** THIS TEST FAILS UNTIL THE FIX IS APPLIED ***
-  //
-  // When selectionMode toggles, the `:columns` prop passed to every GridCard must stay
-  // the same object reference. A new reference means `internalColumns`
-  // re-evaluated — causing every card's `useFormattedData.formattedData` computed to
-  // recompute (O(rows × columns) cell renders), which is the root performance bottleneck.
-  //
-  // Note: re-renders due to `:class` changing (selected / unselected) are expected and
-  // not counted here. What must NOT change is the `columns` array reference.
+  // A new `columns` array would render every cell of every card again; a re-render for `:class` (selected / unselected)
+  // is not counted.
   it('[PERF] columns prop reference is stable when selectionMode toggles on', async () => {
     const wrapper = mountGrid(null);
     await flushPromises();
@@ -239,13 +194,10 @@ describe('DfGrid — selection mode switch performance', () => {
     await wrapper.setProps({ selectionMode: 'selection' });
     await flushPromises();
 
-    // With the bug: new Symbol → new array reference every time.
-    // With the fix: `internalColumns` cached → same reference.
     expect(lastSeenColumns.value).toBe(columnsBefore);
   });
 
   // -----------------------------------------------------------------------
-  // *** THIS TEST FAILS UNTIL THE FIX IS APPLIED ***
   it('[PERF] columns prop reference is stable when selectionMode toggles off', async () => {
     const wrapper = mountGrid('selection');
     await flushPromises();
