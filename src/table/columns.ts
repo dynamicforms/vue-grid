@@ -129,22 +129,15 @@ export type InternalColumnDefinition = ColumnDefinition<keyof RendererOptionsMap
 };
 
 /**
- * Returns the grid's internal copy of a column definition: its renderer options carry the grid's state. A definition
- * listed by several layouts gets one copy, so the cells of every layout share their rendered values (see
- * `useFormattedData`). A definition whose own properties changed since its copy was made gets a new copy.
+ * Returns a function that makes the grid's internal copy of a column definition: its renderer options carry the grid's
+ * state. One function serves one value of the `columns` prop: a definition listed by several layouts gets one copy, so
+ * the cells of every layout share their rendered values (see `useFormattedData`).
  */
 function internalColumnFactory(gridId: symbol) {
-  const made = new WeakMap<object, { source: Record<string, unknown>; column: InternalColumnDefinition }>();
+  const made = new Map<ColumnDefinition<keyof RendererOptionsMap>, InternalColumnDefinition>();
   return (column: ColumnDefinition<keyof RendererOptionsMap>): InternalColumnDefinition => {
-    const cached = made.get(column);
-    const source = column as unknown as Record<string, unknown>;
-    if (
-      cached &&
-      Object.keys(source).length === Object.keys(cached.source).length &&
-      Object.keys(source).every((key) => source[key] === cached.source[key])
-    ) {
-      return cached.column;
-    }
+    const existing = made.get(column);
+    if (existing) return existing;
     const opt: CellOptionsInternal = (column.rendererOptions ?? { nullHandler: 'null-null' }) as CellOptionsInternal;
     opt[gridIdOption] = gridId;
     opt[columnNameOption] = column.fieldName;
@@ -152,15 +145,16 @@ function internalColumnFactory(gridId: symbol) {
 
     gridColumnCreate(gridId, column.renderer as keyof RendererOptionsMap, opt);
     const internal = { ...column, rendererOptions: opt };
-    made.set(column, { source: { ...source }, column: internal });
+    made.set(column, internal);
     return internal;
   };
 }
 
 export function useColumns(props: GridProps, gridId: symbol) {
-  const internalColumn = internalColumnFactory(gridId);
-  const makeColumnRenderOptsInternal = (columns: ColumnDefinitionsList) => columns.map(internalColumn);
   const builtColumns = computed(() => {
+    // a new `columns` array makes new internal copies and registers them with the renderers again
+    const internalColumn = internalColumnFactory(gridId);
+    const makeColumnRenderOptsInternal = (columns: ColumnDefinitionsList) => columns.map(internalColumn);
     if (isResponsiveDefinition(props.columns)) {
       return props.columns.map((cDef, idx) => {
         const ret = {

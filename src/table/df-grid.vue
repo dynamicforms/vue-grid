@@ -295,7 +295,7 @@ import {
   summaryRowDomId,
 } from './helpers/aria';
 import { computeLayoutTargetWidth } from './helpers/shadow-metrics';
-import { cellCacheKey } from './helpers/use-formatted-data';
+import { cellCacheKey, type CellValues } from './helpers/use-formatted-data';
 import IncomingArc from './incoming-arc.vue';
 import { useSelection } from './selection';
 import { translate } from './translations';
@@ -323,8 +323,17 @@ const secondaryShadowOffset = ref(0);
 const templateColumns = ref('');
 
 const uColumns = useColumns(props, gridId);
-// the body, the header and the shadow grids share their rendered cell values
-provide(cellCacheKey, new WeakMap());
+// The body and the shadow grids share their rendered cell values. A new `records` array drops them: cells rendered
+// from then on show the current fields of records changed in place.
+let cellValues: CellValues = new WeakMap();
+watch(
+  () => props.records,
+  () => {
+    cellValues = new WeakMap();
+  },
+  { flush: 'sync' },
+);
+provide(cellCacheKey, () => cellValues);
 
 // Processing pipeline: records → filter → sort → display
 const records = toRef(props, 'records');

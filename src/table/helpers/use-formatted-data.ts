@@ -15,8 +15,8 @@
  *  4. Merges column-level CSS classes (`fieldName` + optional `cssClass`) with any classes
  *     returned by the renderer itself
  *
- * A cell's value is computed once per record and column definition and cached in the `CellCache` the grid provides;
- * the renderer runs again when reactive state it read changes.
+ * A cell's value is computed once per record and column definition and kept in the `CellValues` the grid's `CellCache`
+ * returns; the renderer runs again when reactive state it read changes.
  *
  * When `addRowResetItem` is `true`, a sentinel `<span class="df-grid-card-break-item">` is
  * appended to the result list, which the card layout uses to force a grid-row break between
@@ -38,11 +38,14 @@ export interface FormattedDataProps {
 type CellEntry = { renderers: RenderersMap; value: ComputedRef<RenderableValue> };
 
 /**
- * Rendered cell values by record and column definition. Cards that share a cache render a cell once for all of them
- * and again only when reactive state its renderer read changes: a layout switch and the shadow grids reuse the values
- * the body already rendered.
+ * Rendered cell values by record and column definition. Cards that share them render a cell once for all of them and
+ * again only when reactive state its renderer read changes: a layout switch and the shadow grids reuse the values the
+ * body already rendered.
  */
-export type CellCache = WeakMap<RowValue, WeakMap<object, CellEntry>>;
+export type CellValues = WeakMap<RowValue, WeakMap<object, CellEntry>>;
+
+/** Returns the `CellValues` the cards use for the cells they render from now on. */
+export type CellCache = () => CellValues;
 
 export const cellCacheKey: InjectionKey<CellCache> = Symbol('df-grid-cell-cache');
 
@@ -73,11 +76,13 @@ function renderCell(
 }
 
 export function useFormattedData(props: FormattedDataProps) {
-  const cache: CellCache = (hasInjectionContext() ? inject(cellCacheKey, null) : null) ?? new WeakMap();
+  const own: CellValues = new WeakMap();
+  const cache: CellCache = (hasInjectionContext() ? inject(cellCacheKey, null) : null) ?? (() => own);
 
   function cell(item: RowValue, column: ColumnDefinition<keyof RendererOptionsMap>, renderers: RenderersMap) {
-    let byColumn = cache.get(item);
-    if (!byColumn) cache.set(item, (byColumn = new WeakMap()));
+    const values = cache();
+    let byColumn = values.get(item);
+    if (!byColumn) values.set(item, (byColumn = new WeakMap()));
     let entry = byColumn.get(column);
     if (!entry || entry.renderers !== renderers) {
       entry = { renderers, value: computed(() => renderCell(item, column, renderers)) };

@@ -13,7 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the shadow grids that measure the layouts share the rendered value. A layout switch no longer calls the renderers
   again, and a change of reactive state a renderer read calls only that renderer, not every renderer of the row. A
   column in four layouts of a 5000-record grid calls its renderer 126 times on load instead of 366 (records arriving
-  after mount) or 491 (records present at mount).
+  after mount) or 491 (records present at mount). A new `columns` array makes new internal column copies, so
+  `rendererOptions` changed in place apply; a new `records` array drops the rendered values, so cells rendered from
+  then on show records changed in place. `useColumns()` returns the internal copies as `internalColumns`.
 
 ## [0.10.2] - 2026-12-03
 

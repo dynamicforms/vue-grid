@@ -228,9 +228,18 @@ it is given as the child of a `div`: `{ componentName: 'div', children: element 
 
 A grid renders a cell once per record and column definition. The body, every responsive layout that lists the column
 and the hidden shadow grids that measure the layouts show the same rendered value, so a layout switch does not call the
-renderer again. The renderer runs again when reactive state it read changes (a field of a reactive record, a `ref`, the
-locale of `t`), and for a record or column definition that is replaced by a new object. State a renderer reads is
-therefore reactive: a change to a plain variable shows only in cells rendered after it.
+renderer again. The renderer runs again:
+
+- when reactive state it read changes (a field of a reactive record, a `ref`, the locale of `t`);
+- for a record that is replaced by a new object;
+- for every column after a new `columns` array: the grid makes new internal copies of the column definitions and reads
+  their `rendererOptions` again;
+- for cells rendered after a new `records` array (a layout switch, a row scrolled into view, a shadow grid measuring):
+  the grid drops the values rendered from the previous array. A cell already on screen keeps its value until one of the
+  cases above applies to it.
+
+A plain (non-reactive) record or `rendererOptions` object changed in place shows the change once the grid gets a new
+`records` or `columns` array; reactive records show it at once.
 
 Each grid mounts its own copy of the rendered value: a component a renderer returns is mounted for every row of the
 body window and, while the layouts are measured, for `secondaryShadowCount` rows in each of two shadow grids per layout.

@@ -91,3 +91,54 @@ describe('DfGrid renderer runs', () => {
     marker.value = 'a';
   });
 });
+
+describe('DfGrid renders a cell again', () => {
+  beforeAll(() => {
+    globalThis.ResizeObserver ??= class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver;
+  });
+
+  const global = { directives: { longpress }, components: { PreContentPost, SortingIndicator } };
+  const bodyCell = (wrapper: ReturnType<typeof mount>, field: string) =>
+    wrapper.find(`[data-section="body"] .df-anchored .df-grid.cell.${field}`).text();
+
+  it('for a plain record changed in place once the grid gets a new records array', async () => {
+    const columns = [createColumn('name', 'Name', 'plain'), createColumn('id', 'Id', 'plain')];
+    const plainRecords = [{ id: 1, name: 'old' }];
+    const wrapper = mount(DfGrid, {
+      props: {
+        columns: [
+          { cssClass: 'wide', columns: filterColumns(columns, [0, 1]) },
+          { cssClass: 'narrow', columns: filterColumns(columns, [0]) },
+        ],
+        records: plainRecords,
+        keyField: 'id',
+        activeColumns: 'wide',
+      },
+      global,
+    });
+    await flushPromises();
+    expect(bodyCell(wrapper, 'name')).toBe('old');
+    plainRecords[0].name = 'new';
+    await wrapper.setProps({ records: [...plainRecords] });
+    await wrapper.setProps({ activeColumns: 'narrow' });
+    expect(bodyCell(wrapper, 'name')).toBe('new');
+  });
+
+  it('for renderer options changed in place once the grid gets a new columns array', async () => {
+    const options = { locale: 'en-GB' };
+    const columns = [createColumn('v', 'V', 'float', { rendererOptions: options })];
+    const wrapper = mount(DfGrid, {
+      props: { columns, records: [{ id: 1, v: 1234.5 }], keyField: 'id' },
+      global,
+    });
+    await flushPromises();
+    expect(bodyCell(wrapper, 'v')).toBe('1234.5');
+    options.locale = 'de-DE';
+    await wrapper.setProps({ columns: [...columns] });
+    expect(bodyCell(wrapper, 'v')).toBe('1234,5');
+  });
+});

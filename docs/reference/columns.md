@@ -210,3 +210,4 @@ what releases it when the grid unmounts. The returned members are all computed r
 | `name` | `name` of the active layout. |
 | `cssClass` | `cssClass` of the active layout; `''` for a flat column list. |
 | `columns` | The active layout's column list. |
+| `internalColumns` | The grid's internal copies of the active layout's column definitions, whose `rendererOptions` carry the grid's renderer state. A definition listed by several layouts has one copy; a new `columns` array makes new copies. |
