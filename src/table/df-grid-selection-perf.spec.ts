@@ -5,7 +5,7 @@
  *
  * === The bug ===
  *
- * `columnRendererOptionsInternal` in df-grid.vue read `uSelection.selectionMode.value` so
+ * `internalColumns` of `useColumns()` read `uSelection.selectionMode.value` so
  * Vue would mark the computed dirty whenever selection mode changed. On the next render pass
  * the computed re-ran, produced a new array with new object references, and passed it as
  * `:columns` to every visible GridCard. Every GridCard's `useFormattedData.formattedData`
@@ -17,7 +17,7 @@
  * === The fix ===
  *
  * Remove `selectionMode` from the computed's dependency set — don't read `selMode` inside
- * `columnRendererOptionsInternal`. The CSS-variable cascade problem (GPU compositing
+ * `internalColumns`. The CSS-variable cascade problem (GPU compositing
  * boundary) is already solved by the `watch(isSelectionActive)` handler that sets
  * `--grid-template-columns` directly on each `.virtual-scroll-item` element.
  * Row-class changes (selected / unselected) are handled by the reactive `:class` binding
@@ -26,7 +26,7 @@
  * === What this test file checks ===
  *
  * 1. [PERF] `gridColumnCreate` is NOT called when selectionMode changes.
- *    `gridColumnCreate` is invoked once per column inside `columnRendererOptionsInternal`.
+ *    `gridColumnCreate` is invoked once per column inside `internalColumns`.
  *    Calling it on selectionMode change proves the computed re-evaluated unnecessarily.
  *    *** This test FAILS until the fix is applied. ***
  *
@@ -73,7 +73,7 @@ vi.mock('./helpers', async (importOriginal) => {
 
     // GridCard that records the most-recent `columns` prop reference.
     // By comparing the reference before and after a selectionMode change we can tell
-    // whether `columnRendererOptionsInternal` returned a new (re-computed) array.
+    // whether `internalColumns` returned a new (re-computed) array.
     GridCard: defineComponent({
       name: 'GridCard',
       // `class`, `data-pk` and `data-idx` are deliberately not declared: they are fallthrough
@@ -188,7 +188,7 @@ describe('DfGrid — selection mode switch performance', () => {
   // -----------------------------------------------------------------------
   // *** THIS TEST FAILS UNTIL THE FIX IS APPLIED ***
   //
-  // `gridColumnCreate` is called once per column inside `columnRendererOptionsInternal`.
+  // `gridColumnCreate` is called once per column inside `internalColumns`.
   // If it fires when only `selectionMode` changes (columns are identical), the computed
   // re-evaluated due to the `selMode` reactive dependency — that is the bottleneck.
   it('[PERF] gridColumnCreate not called when selectionMode toggles on', async () => {
@@ -200,7 +200,7 @@ describe('DfGrid — selection mode switch performance', () => {
     await wrapper.setProps({ selectionMode: 'selection' });
     await flushPromises();
 
-    // With the bug: called once per column because `columnRendererOptionsInternal` re-ran.
+    // With the bug: called once per column because `internalColumns` re-ran.
     // With the fix: columns didn't change, computed is cached → 0 calls.
     expect(gridColumnCreate).toHaveBeenCalledTimes(0);
   });
@@ -223,7 +223,7 @@ describe('DfGrid — selection mode switch performance', () => {
   // *** THIS TEST FAILS UNTIL THE FIX IS APPLIED ***
   //
   // When selectionMode toggles, the `:columns` prop passed to every GridCard must stay
-  // the same object reference. A new reference means `columnRendererOptionsInternal`
+  // the same object reference. A new reference means `internalColumns`
   // re-evaluated — causing every card's `useFormattedData.formattedData` computed to
   // recompute (O(rows × columns) cell renders), which is the root performance bottleneck.
   //
@@ -240,7 +240,7 @@ describe('DfGrid — selection mode switch performance', () => {
     await flushPromises();
 
     // With the bug: new Symbol → new array reference every time.
-    // With the fix: `columnRendererOptionsInternal` cached → same reference.
+    // With the fix: `internalColumns` cached → same reference.
     expect(lastSeenColumns.value).toBe(columnsBefore);
   });
 

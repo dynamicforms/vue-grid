@@ -124,18 +124,42 @@ function isResponsiveDefinition(columns: ResponsiveColumnDefinitions): columns i
   return ('name' in firstDefinition || 'cssClass' in firstDefinition) && 'columns' in firstDefinition;
 }
 
-const makeColumnRenderOptsInternal = (columns: ColumnDefinitionsList, gridId: symbol) =>
-  columns.map((column) => {
+export type InternalColumnDefinition = ColumnDefinition<keyof RendererOptionsMap> & {
+  rendererOptions: CellOptionsInternal;
+};
+
+/**
+ * Returns the grid's internal copy of a column definition: its renderer options carry the grid's state. A definition
+ * listed by several layouts gets one copy, so the cells of every layout share their rendered values (see
+ * `useFormattedData`). A definition whose own properties changed since its copy was made gets a new copy.
+ */
+function internalColumnFactory(gridId: symbol) {
+  const made = new WeakMap<object, { source: Record<string, unknown>; column: InternalColumnDefinition }>();
+  return (column: ColumnDefinition<keyof RendererOptionsMap>): InternalColumnDefinition => {
+    const cached = made.get(column);
+    const source = column as unknown as Record<string, unknown>;
+    if (
+      cached &&
+      Object.keys(source).length === Object.keys(cached.source).length &&
+      Object.keys(source).every((key) => source[key] === cached.source[key])
+    ) {
+      return cached.column;
+    }
     const opt: CellOptionsInternal = (column.rendererOptions ?? { nullHandler: 'null-null' }) as CellOptionsInternal;
     opt[gridIdOption] = gridId;
     opt[columnNameOption] = column.fieldName;
     opt[columnIdOption] = Symbol('grid-column');
 
     gridColumnCreate(gridId, column.renderer as keyof RendererOptionsMap, opt);
-    return { ...column, rendererOptions: opt };
-  });
+    const internal = { ...column, rendererOptions: opt };
+    made.set(column, { source: { ...source }, column: internal });
+    return internal;
+  };
+}
 
 export function useColumns(props: GridProps, gridId: symbol) {
+  const internalColumn = internalColumnFactory(gridId);
+  const makeColumnRenderOptsInternal = (columns: ColumnDefinitionsList) => columns.map(internalColumn);
   const builtColumns = computed(() => {
     if (isResponsiveDefinition(props.columns)) {
       return props.columns.map((cDef, idx) => {
@@ -144,7 +168,7 @@ export function useColumns(props: GridProps, gridId: symbol) {
           cssClass: cDef.cssClass,
           columns: cDef.columns,
           rows: cDef.rows ?? 1,
-          columnRenderOptsInternal: computed(() => makeColumnRenderOptsInternal(cDef.columns, gridId)),
+          columnRenderOptsInternal: computed(() => makeColumnRenderOptsInternal(cDef.columns)),
         };
         if (!isString(ret.name) || isEmpty(ret.name)) {
           throw new Error(`column definition ${idx} must have a name or cssClasses assigned and non-empty`);
@@ -158,9 +182,7 @@ export function useColumns(props: GridProps, gridId: symbol) {
         cssClass: '',
         columns: props.columns,
         rows: 1,
-        columnRenderOptsInternal: computed(() =>
-          makeColumnRenderOptsInternal(props.columns as ColumnDefinitionsList, gridId),
-        ),
+        columnRenderOptsInternal: computed(() => makeColumnRenderOptsInternal(props.columns as ColumnDefinitionsList)),
       },
     ];
   });
@@ -177,6 +199,7 @@ export function useColumns(props: GridProps, gridId: symbol) {
     name: computed(() => columns.value.name!),
     cssClass: computed(() => columns.value.cssClass),
     columns: computed(() => columns.value.columns),
+    internalColumns: computed(() => columns.value.columnRenderOptsInternal.value),
     rowsPerRecord: computed(() => columns.value.rows),
   };
 }

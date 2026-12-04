@@ -5,6 +5,16 @@ All notable changes to `@dynamicforms/vue-grid` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.3] - 2026-12-04
+
+### Changed
+
+- A cell is rendered once per record and column definition: the body, the responsive layouts that list the column and
+  the shadow grids that measure the layouts share the rendered value. A layout switch no longer calls the renderers
+  again, and a change of reactive state a renderer read calls only that renderer, not every renderer of the row. A
+  column in four layouts of a 5000-record grid calls its renderer 126 times on load instead of 366 (records arriving
+  after mount) or 491 (records present at mount).
+
 ## [0.10.2] - 2026-12-03
 
 ### Changed
