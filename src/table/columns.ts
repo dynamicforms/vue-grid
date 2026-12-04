@@ -25,9 +25,9 @@ import {
   renderContentText,
 } from '@dynamicforms/vuetify-inputs';
 import { filter, find, isArray, isEmpty, isNumber, isObject, isString } from 'lodash-es';
-import { computed, shallowRef, type ShallowRef } from 'vue';
+import { computed, nextTick, shallowRef, type ShallowRef } from 'vue';
 
-import { CellRendererTransformer, gridColumnCreate, RendererOptionsMap } from './cell-renderers';
+import { CellRendererTransformer, gridColumnCreate, gridColumnDestroy, RendererOptionsMap } from './cell-renderers';
 import { CellOptionsInternal, columnIdOption, columnNameOption, gridIdOption } from './cell-renderers/internal-exports';
 import { Filterable } from './columns-filtering';
 import { Sortable } from './columns-sorting';
@@ -147,33 +147,46 @@ function redrawScheduler(redraw: ShallowRef<number>) {
 }
 
 /**
- * Returns a function that makes the grid's internal copy of a column definition: its renderer options carry the grid's
- * state. One function serves one value of the `columns` prop: a definition listed by several layouts gets one copy, so
- * the cells of every layout share their rendered values (see `useFormattedData`).
+ * Makes the grid's internal copies of column definitions: each copy has its own renderer options, a copy of the
+ * definition's with the grid's state added. One factory serves one value of the `columns` prop: a definition listed by
+ * several layouts gets one copy, so the cells of every layout share their rendered values (see `useFormattedData`).
  */
 function internalColumnFactory(gridId: symbol) {
   const made = new Map<ColumnDefinition<keyof RendererOptionsMap>, InternalColumnDefinition>();
-  return (column: ColumnDefinition<keyof RendererOptionsMap>): InternalColumnDefinition => {
+  const internalColumn = (column: ColumnDefinition<keyof RendererOptionsMap>): InternalColumnDefinition => {
     const existing = made.get(column);
     if (existing) return existing;
-    const opt: CellOptionsInternal = (column.rendererOptions ?? { nullHandler: 'null-null' }) as CellOptionsInternal;
-    opt[gridIdOption] = gridId;
-    opt[columnNameOption] = column.fieldName;
-    opt[columnIdOption] = Symbol('grid-column');
     const redraw = shallowRef(0);
-    opt.redrawColumn = redrawScheduler(redraw);
+    const opt = {
+      ...(column.rendererOptions ?? { nullHandler: 'null-null' }),
+      [gridIdOption]: gridId,
+      [columnNameOption]: column.fieldName,
+      [columnIdOption]: Symbol('grid-column'),
+      redrawColumn: redrawScheduler(redraw),
+    } as CellOptionsInternal;
 
     gridColumnCreate(gridId, column.renderer as keyof RendererOptionsMap, opt);
     const internal: InternalColumnDefinition = { ...column, rendererOptions: opt, [columnRedrawKey]: redraw };
     made.set(column, internal);
     return internal;
   };
+  /** Releases the renderer state of every copy made. */
+  const release = () =>
+    made.forEach((column) =>
+      gridColumnDestroy(gridId, column.renderer as keyof RendererOptionsMap, column.rendererOptions),
+    );
+  return { internalColumn, release };
 }
 
 export function useColumns(props: GridProps, gridId: symbol) {
+  let factory: ReturnType<typeof internalColumnFactory> | undefined;
   const builtColumns = computed(() => {
-    // a new `columns` array makes new internal copies and registers them with the renderers again
-    const internalColumn = internalColumnFactory(gridId);
+    // a new `columns` array makes new internal copies and registers them with the renderers again; the copies it
+    // replaces are released once the grid has rendered with the new ones
+    const previous = factory;
+    if (previous) nextTick(previous.release);
+    factory = internalColumnFactory(gridId);
+    const { internalColumn } = factory;
     const makeColumnRenderOptsInternal = (columns: ColumnDefinitionsList) => columns.map(internalColumn);
     if (isResponsiveDefinition(props.columns)) {
       return props.columns.map((cDef, idx) => {
