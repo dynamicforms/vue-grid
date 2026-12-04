@@ -133,7 +133,7 @@
             />
             <grid-card
               :item="item"
-              :columns="columnRendererOptionsInternal"
+              :columns="uColumns.internalColumns.value"
               :renderers="DefaultRenderers"
               :no-wrapper-item="true"
               :cell-attrs="bodyCellAttrs"
@@ -260,6 +260,7 @@ import {
   onMounted,
   onUnmounted,
   onUpdated,
+  provide,
   reactive,
   ref,
   toRef,
@@ -269,8 +270,7 @@ import {
 } from 'vue';
 import { CachedIcon } from 'vue-cached-icon';
 
-import { DefaultRenderers, gridColumnCreate, gridDestroy, RendererOptionsMap } from './cell-renderers';
-import { CellOptionsInternal, columnIdOption, columnNameOption, gridIdOption } from './cell-renderers/internal-exports';
+import { DefaultRenderers, gridDestroy } from './cell-renderers';
 import { useColumns } from './columns';
 import { useFiltering } from './columns-filtering';
 import { useSorting } from './columns-sorting';
@@ -295,6 +295,7 @@ import {
   summaryRowDomId,
 } from './helpers/aria';
 import { computeLayoutTargetWidth } from './helpers/shadow-metrics';
+import { cellCacheKey, type CellValues } from './helpers/use-formatted-data';
 import IncomingArc from './incoming-arc.vue';
 import { useSelection } from './selection';
 import { translate } from './translations';
@@ -322,6 +323,17 @@ const secondaryShadowOffset = ref(0);
 const templateColumns = ref('');
 
 const uColumns = useColumns(props, gridId);
+// The body and the shadow grids share their rendered cell values. A new `records` array drops them: cells rendered
+// from then on show the current fields of records changed in place.
+let cellValues: CellValues = new WeakMap();
+watch(
+  () => props.records,
+  () => {
+    cellValues = new WeakMap();
+  },
+  { flush: 'sync' },
+);
+provide(cellCacheKey, () => cellValues);
 
 // Processing pipeline: records → filter → sort → display
 const records = toRef(props, 'records');
@@ -804,18 +816,6 @@ onUpdated(() => {
   onBodyScrollSettle();
   syncHeaderColumns();
 });
-
-const columnRendererOptionsInternal = computed(() =>
-  uColumns.columns.value.map((column) => {
-    const opt: CellOptionsInternal = (column.rendererOptions ?? { nullHandler: 'null-null' }) as CellOptionsInternal;
-    opt[gridIdOption] = gridId;
-    opt[columnNameOption] = column.fieldName;
-    opt[columnIdOption] = Symbol('grid-column');
-
-    gridColumnCreate(gridId, column.renderer as keyof RendererOptionsMap, opt);
-    return { ...column, rendererOptions: opt };
-  }),
-);
 
 onUnmounted(() => gridDestroy(gridId));
 

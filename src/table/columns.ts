@@ -25,9 +25,9 @@ import {
   renderContentText,
 } from '@dynamicforms/vuetify-inputs';
 import { filter, find, isArray, isEmpty, isNumber, isObject, isString } from 'lodash-es';
-import { computed } from 'vue';
+import { computed, nextTick, shallowRef, type ShallowRef } from 'vue';
 
-import { CellRendererTransformer, gridColumnCreate, RendererOptionsMap } from './cell-renderers';
+import { CellRendererTransformer, gridColumnCreate, gridColumnDestroy, RendererOptionsMap } from './cell-renderers';
 import { CellOptionsInternal, columnIdOption, columnNameOption, gridIdOption } from './cell-renderers/internal-exports';
 import { Filterable } from './columns-filtering';
 import { Sortable } from './columns-sorting';
@@ -124,19 +124,70 @@ function isResponsiveDefinition(columns: ResponsiveColumnDefinitions): columns i
   return ('name' in firstDefinition || 'cssClass' in firstDefinition) && 'columns' in firstDefinition;
 }
 
-const makeColumnRenderOptsInternal = (columns: ColumnDefinitionsList, gridId: symbol) =>
-  columns.map((column) => {
-    const opt: CellOptionsInternal = (column.rendererOptions ?? { nullHandler: 'null-null' }) as CellOptionsInternal;
-    opt[gridIdOption] = gridId;
-    opt[columnNameOption] = column.fieldName;
-    opt[columnIdOption] = Symbol('grid-column');
+/** Key of the counter a column's cells read; `redrawColumn` of the column's renderer options increments it. */
+export const columnRedrawKey = Symbol('column-redraw');
+
+export type InternalColumnDefinition = ColumnDefinition<keyof RendererOptionsMap> & {
+  rendererOptions: CellOptionsInternal;
+  [columnRedrawKey]: ShallowRef<number>;
+};
+
+/** Returns `redrawColumn` for a column: increments `redraw` once in the next microtask, however often it is called. */
+function redrawScheduler(redraw: ShallowRef<number>) {
+  let scheduled = false;
+  return () => {
+    if (scheduled) return;
+    scheduled = true;
+    // a renderer calls it while a cell renders: the increment waits until the render is done
+    queueMicrotask(() => {
+      scheduled = false;
+      redraw.value++;
+    });
+  };
+}
+
+/**
+ * Makes the grid's internal copies of column definitions: each copy has its own renderer options, a copy of the
+ * definition's with the grid's state added. One factory serves one value of the `columns` prop: a definition listed by
+ * several layouts gets one copy, so the cells of every layout share their rendered values (see `useFormattedData`).
+ */
+function internalColumnFactory(gridId: symbol) {
+  const made = new Map<ColumnDefinition<keyof RendererOptionsMap>, InternalColumnDefinition>();
+  const internalColumn = (column: ColumnDefinition<keyof RendererOptionsMap>): InternalColumnDefinition => {
+    const existing = made.get(column);
+    if (existing) return existing;
+    const redraw = shallowRef(0);
+    const opt = {
+      ...(column.rendererOptions ?? { nullHandler: 'null-null' }),
+      [gridIdOption]: gridId,
+      [columnNameOption]: column.fieldName,
+      [columnIdOption]: Symbol('grid-column'),
+      redrawColumn: redrawScheduler(redraw),
+    } as CellOptionsInternal;
 
     gridColumnCreate(gridId, column.renderer as keyof RendererOptionsMap, opt);
-    return { ...column, rendererOptions: opt };
-  });
+    const internal: InternalColumnDefinition = { ...column, rendererOptions: opt, [columnRedrawKey]: redraw };
+    made.set(column, internal);
+    return internal;
+  };
+  /** Releases the renderer state of every copy made. */
+  const release = () =>
+    made.forEach((column) =>
+      gridColumnDestroy(gridId, column.renderer as keyof RendererOptionsMap, column.rendererOptions),
+    );
+  return { internalColumn, release };
+}
 
 export function useColumns(props: GridProps, gridId: symbol) {
+  let factory: ReturnType<typeof internalColumnFactory> | undefined;
   const builtColumns = computed(() => {
+    // a new `columns` array makes new internal copies and registers them with the renderers again; the copies it
+    // replaces are released once the grid has rendered with the new ones
+    const previous = factory;
+    if (previous) nextTick(previous.release);
+    factory = internalColumnFactory(gridId);
+    const { internalColumn } = factory;
+    const makeColumnRenderOptsInternal = (columns: ColumnDefinitionsList) => columns.map(internalColumn);
     if (isResponsiveDefinition(props.columns)) {
       return props.columns.map((cDef, idx) => {
         const ret = {
@@ -144,7 +195,7 @@ export function useColumns(props: GridProps, gridId: symbol) {
           cssClass: cDef.cssClass,
           columns: cDef.columns,
           rows: cDef.rows ?? 1,
-          columnRenderOptsInternal: computed(() => makeColumnRenderOptsInternal(cDef.columns, gridId)),
+          columnRenderOptsInternal: computed(() => makeColumnRenderOptsInternal(cDef.columns)),
         };
         if (!isString(ret.name) || isEmpty(ret.name)) {
           throw new Error(`column definition ${idx} must have a name or cssClasses assigned and non-empty`);
@@ -158,9 +209,7 @@ export function useColumns(props: GridProps, gridId: symbol) {
         cssClass: '',
         columns: props.columns,
         rows: 1,
-        columnRenderOptsInternal: computed(() =>
-          makeColumnRenderOptsInternal(props.columns as ColumnDefinitionsList, gridId),
-        ),
+        columnRenderOptsInternal: computed(() => makeColumnRenderOptsInternal(props.columns as ColumnDefinitionsList)),
       },
     ];
   });
@@ -177,6 +226,7 @@ export function useColumns(props: GridProps, gridId: symbol) {
     name: computed(() => columns.value.name!),
     cssClass: computed(() => columns.value.cssClass),
     columns: computed(() => columns.value.columns),
+    internalColumns: computed(() => columns.value.columnRenderOptsInternal.value),
     rowsPerRecord: computed(() => columns.value.rows),
   };
 }

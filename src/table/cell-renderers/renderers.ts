@@ -22,6 +22,7 @@
  * Per-column state for numeric renderers:
  *  - `gridColumnCreate(gridId, dataType, options)` — initialises formatting state for
  *    `int`, `float`, and `decimal` columns (delegates to `floatGridColumnCreate`)
+ *  - `gridColumnDestroy(gridId, dataType, options)` — releases the state of one column
  *  - `gridDestroy(gridId)` — tears down all per-column state for a grid instance
  */
 import {
@@ -37,7 +38,7 @@ import { translate } from '../translations';
 
 import { header, HeaderOptions } from './header-renderers';
 import { CellOptions, CellOptionsInternal, CellRendererTransformer, RowValue } from './interfaces';
-import { float, floatGridColumnCreate, floatGridDestroy, int, IntOptions } from './numbers';
+import { float, floatGridColumnCreate, floatGridColumnDestroy, floatGridDestroy, int, IntOptions } from './numbers';
 import {
   anchor,
   checkbox,
@@ -206,6 +207,15 @@ export function gridColumnCreate<R extends keyof RendererOptionsMap>(
   columnOptions: CellOptionsInternal<RendererOptionsMap[R]>,
 ): void {
   if (['int', 'float', 'decimal'].includes(dataType)) floatGridColumnCreate(gridId, columnOptions);
+}
+
+/** Releases the state `gridColumnCreate` made for one column. */
+export function gridColumnDestroy<R extends keyof RendererOptionsMap>(
+  gridId: symbol,
+  dataType: R,
+  columnOptions: CellOptionsInternal<RendererOptionsMap[R]>,
+): void {
+  if (['int', 'float', 'decimal'].includes(dataType)) floatGridColumnDestroy(gridId, columnOptions);
 }
 
 export const gridDestroy = (gridId: symbol) => {

@@ -125,11 +125,12 @@ interface IntOptions extends CellOptions {
 }
 ```
 
-A numeric `padToLength` keeps values vertically aligned: the integer part is padded to that many digits, and the padding
-zeros are rendered at half opacity, as are the trailing zeros of the fraction.
+A numeric `padToLength` keeps values vertically aligned: the integer part is padded to that many digits (at most 21;
+`0` does not pad), and the padding zeros are rendered at half opacity, as are the trailing zeros of the fraction.
 
-`padToLength: 'auto'` picks the width instead of taking it from you. The column keeps track of the longest integer part
-and the longest fraction it has formatted so far; whenever a value exceeds either, the column's formatter is rebuilt
+`padToLength: 'auto'` picks the width instead of taking it from you. The column keeps track of the most digits in the
+integer part and in the fraction it has formatted so far (a sign and group separators are not digits); whenever a value
+exceeds either, the column's formatter is rebuilt
 with the new minimum digit counts and the column is redrawn, so all its cells pad to the same width. The padding is
 rendered at half opacity exactly as with a numeric value. Because the measurement only ever grows, the width tracks the
 widest value the column has actually rendered.
@@ -223,6 +224,32 @@ The return value must be a `RenderableValue` (from `@dynamicforms/vuetify-inputs
 column's `fieldName` and `cssClass` when the cell is built. Text, markdown and HTML are rendered in a `div` that is the
 cell. The element of a `SimpleComponentDef` is the cell itself and is stretched to the grid area; to keep its own size,
 it is given as the child of a `div`: `{ componentName: 'div', children: element }`.
+
+## When a renderer runs
+
+A grid renders a cell once per record and column definition. The body, every responsive layout that lists the column
+and the hidden shadow grids that measure the layouts show the same rendered value, so a layout switch does not call the
+renderer again. The renderer runs again:
+
+- when reactive state it read changes (a field of a reactive record, a `ref`, the locale of `t`);
+- for a record that is replaced by a new object;
+- for every column after a new `columns` array: the grid makes new internal copies of the column definitions, each with
+  its own copy of the definition's `rendererOptions`;
+- for cells rendered after a new `records` array (a layout switch, a row scrolled into view, a shadow grid measuring):
+  the grid drops the values rendered from the previous array. A cell already on screen keeps its value until one of the
+  cases above applies to it.
+
+A plain (non-reactive) record changed in place shows the change once the grid gets a new `records` array; a reactive
+record shows it at once. A `rendererOptions` object changed in place shows the change once the grid gets a new `columns`
+array. Columns and grids that share a `rendererOptions` object or column definitions keep their own state (e.g. the
+width of `padToLength: 'auto'`).
+
+Other state a renderer reads (a lookup table, a setting, the current time) must be reactive: a cell rendered from a
+plain variable keeps its value after the variable changes, also when its row scrolls out of view and back and on a
+layout switch. A renderer that shows a time relative to now reads a reactive clock, e.g. a `ref` set every minute.
+
+Each grid mounts its own copy of the rendered value: a component a renderer returns is mounted for every row of the
+body window and, while the layouts are measured, for `secondaryShadowCount` rows in each of two shadow grids per layout.
 
 ## `getCellRenderers()`
 

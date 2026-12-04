@@ -46,6 +46,17 @@ class Measurement {
     return this.formatter.format(value);
   }
 
+  /** Number of digits in the integer and the fraction part of a formatted number; signs and separators not counted. */
+  digits(value: number) {
+    let whole = 0;
+    let fraction = 0;
+    this.formatter.formatToParts(value).forEach((part) => {
+      if (part.type === 'integer') whole += part.value.length;
+      else if (part.type === 'fraction') fraction += part.value.length;
+    });
+    return { whole, fraction };
+  }
+
   getInteger(value: string) {
     return value.split(this.decimalSeparator)[0];
   }
@@ -71,43 +82,60 @@ export interface IntOptions extends CellOptions {
   padToLength?: number | 'auto';
 }
 
-export const float = (value: number | string, options: CellOptionsInternal<IntOptions>): string => {
+/** Formats the value with the column's measurement; with `padToLength: 'auto'` it grows the measurement first. */
+function formatMeasured(value: number | string, options: CellOptionsInternal<IntOptions>): string {
   const msr = measurements[options[columnIdOption]];
-  const v = Number.isNaN(Number.parseFloat(<string>value)) ? String(value) : msr.format(<number>value);
+  if (Number.isNaN(Number.parseFloat(<string>value))) return String(value);
 
-  const wholeLen = msr.getInteger(v).length;
-  if (wholeLen > msr.maxWhole && options.padToLength === 'auto') {
-    msr.maxWhole = wholeLen;
-    msr.recreateFormatter();
-    options.redrawColumn();
+  if (options.padToLength === 'auto') {
+    const { whole, fraction } = msr.digits(<number>value);
+    // Intl.NumberFormat accepts at most 21 integer digits
+    if (whole > msr.maxWhole && msr.maxWhole < 21) {
+      msr.maxWhole = Math.min(whole, 21);
+      msr.recreateFormatter();
+      options.redrawColumn();
+    }
+    if (fraction > msr.maxDecimals) {
+      msr.maxDecimals = fraction;
+      msr.recreateFormatter();
+      options.redrawColumn();
+    }
   }
-  const fractionLen = msr.getFraction(v).length;
-  if (fractionLen > msr.maxDecimals && options.padToLength === 'auto') {
-    msr.maxDecimals = fractionLen;
-    msr.recreateFormatter();
-    options.redrawColumn();
-  }
+  return msr.format(<number>value);
+}
 
-  return escapeHtml(v)
-    .replace(/^(0+)(?=\d)/, (match: any) => `<span style="opacity: .5">${match}</span>`)
-    .replace(/\D\d*?(0+)$/, (match, zeros) => match.replace(zeros, `<span style="opacity: .5">${zeros}</span>`));
-};
+const dim = (text: string) => `<span style="opacity: .5">${text}</span>`;
+
+/** Escapes a formatted number; the leading zeros of its integer part and trailing zeros of its fraction are dim. */
+function dimPadding(v: string, msr: Measurement): string {
+  const whole = msr.getInteger(v);
+  const fraction = v.length > whole.length ? v.substring(whole.length) : '';
+  return (
+    escapeHtml(whole).replace(/^(\D*?)(0[0\D]*)(?=\d)/, (_, sign, zeros) => `${sign}${dim(zeros)}`) +
+    escapeHtml(fraction).replace(/0+$/, (zeros) => dim(zeros))
+  );
+}
+
+export const float = (value: number | string, options: CellOptionsInternal<IntOptions>): string =>
+  dimPadding(formatMeasured(value, options), measurements[options[columnIdOption]]);
 
 export const int = (value: number | string, options: CellOptionsInternal<IntOptions>): string => {
   const msr = measurements[options[columnIdOption]];
-  const res = float(value, options);
-  let fractionLen = msr.getFraction(res).length;
+  const v = formatMeasured(value, options);
+  let fractionLen = msr.getFraction(v).length;
   if (fractionLen) fractionLen++; // include the decimal separator
-  return res.substring(0, res.length - fractionLen);
+  return dimPadding(v.substring(0, v.length - fractionLen), msr);
 };
 
 export function floatGridColumnCreate(gridId: symbol, options: CellOptionsInternal<IntOptions>) {
   const locale: RLocaleWithOptions = (
     isLocaleWithOptions(options.locale)
-      ? { locale: options.locale.locale, localeOptions: options.locale.localeOptions ?? { ...defaultLocaleOptions } }
+      ? { locale: options.locale.locale, localeOptions: { ...(options.locale.localeOptions ?? defaultLocaleOptions) } }
       : { locale: options.locale, localeOptions: { ...defaultLocaleOptions } }
   ) as RLocaleWithOptions;
-  if (isNumber(options.padToLength)) locale.localeOptions.minimumIntegerDigits = options.padToLength;
+  if (isNumber(options.padToLength) && options.padToLength > 0) {
+    locale.localeOptions.minimumIntegerDigits = Math.min(options.padToLength, 21);
+  }
   locale.localeOptions.maximumFractionDigits = locale.localeOptions.maximumFractionDigits ?? 20;
   measurements[options[columnIdOption]] = new Measurement(locale);
 
@@ -116,6 +144,13 @@ export function floatGridColumnCreate(gridId: symbol, options: CellOptionsIntern
   gridColumns[gridId].push(options[columnIdOption]);
 }
 
+export function floatGridColumnDestroy(gridId: symbol, options: CellOptionsInternal<IntOptions>) {
+  const columnId = options[columnIdOption];
+  delete measurements[columnId];
+  gridColumns[gridId] = gridColumns[gridId]?.filter((id) => id !== columnId);
+}
+
 export function floatGridDestroy(gridId: symbol) {
   gridColumns[gridId]?.forEach((columnId) => delete measurements[columnId]);
+  delete gridColumns[gridId];
 }

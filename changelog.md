@@ -5,6 +5,39 @@ All notable changes to `@dynamicforms/vue-grid` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.3] - 2026-12-04
+
+### Changed
+
+- A cell is rendered once per record and column definition: the body, the responsive layouts that list the column and
+  the shadow grids that measure the layouts share the rendered value. A layout switch no longer calls the renderers
+  again, and a change of reactive state a renderer read calls only that renderer, not every renderer of the row. A
+  column in four layouts of a 5000-record grid calls its renderer 126 times on load instead of 366 (records arriving
+  after mount) or 491 (records present at mount). A new `columns` array makes new internal column copies, so
+  `rendererOptions` changed in place apply; a new `records` array drops the rendered values, so cells rendered from
+  then on show records changed in place. `useColumns()` returns the internal copies as `internalColumns`. Each copy has
+  its own copy of the definition's `rendererOptions`; the grid no longer writes to the application's object. Other
+  state a renderer reads must be reactive: a cell rendered from a plain variable (a lookup table, the current time)
+  keeps its value on a layout switch and when its row scrolls out of view and back.
+
+### Fixed
+
+- `padToLength: 'auto'` (`int`, `float`, `decimal`) no longer throws `options.redrawColumn is not a function` in the
+  grid body. When the column's longest integer part or fraction grows, all its cells are rendered again and pad to the
+  same width.
+- `int` with `padToLength` renders the padded value; with a locale whose decimal separator is `.` (e.g. `en-GB`) the
+  cell was empty.
+- `padToLength: 'auto'` counts digits: a minus sign or group separators no longer grow the width with every redraw until
+  `Intl.NumberFormat` throws `RangeError`. A non-numeric value does not change the width.
+- `padToLength: 0` does not pad instead of throwing `RangeError`; a larger value than 21 pads to 21 digits.
+- Leading padding zeros of a negative number and of a grouped number are rendered at half opacity; trailing zeros are
+  dimmed only in the fraction, not in a grouped integer part.
+- Columns that share one `rendererOptions` object, or grids that share column definitions, keep their own numeric
+  measurements: a column was padded to another column's width, and a grid rendered nothing (`TypeError`) once another
+  grid sharing its column definitions was unmounted. Frozen `rendererOptions` no longer throw.
+- A new `columns` array releases the numeric measurements of the column copies it replaces; they were kept until the
+  grid unmounted. `gridColumnDestroy(gridId, dataType, options)` releases the state `gridColumnCreate` made.
+
 ## [0.10.2] - 2026-12-03
 
 ### Changed

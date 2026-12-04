@@ -102,6 +102,36 @@ describe('numbers.ts', () => {
       expect(result).toContain('opacity: .5">00<');
     });
 
+    it('should dim the padding zeros of a negative and of a grouped number, not the zeros of a grouped integer', () => {
+      const negative = { ...mockOptions, locale: 'en-GB', padToLength: 4 };
+      floatGridColumnCreate(gridId, negative);
+      expect(int(-12, negative)).toBe('-<span style="opacity: .5">00</span>12');
+
+      const grouped = {
+        ...mockOptions,
+        locale: { locale: 'en-GB', localeOptions: { useGrouping: true } },
+        padToLength: 4,
+      };
+      floatGridColumnCreate(gridId, grouped);
+      expect(int(3, grouped)).toBe('<span style="opacity: .5">0,00</span>3');
+      expect(float(12300, grouped)).toBe('12,300');
+      const fraction = {
+        ...mockOptions,
+        [columnIdOption]: Symbol('fraction'),
+        locale: { locale: 'en-GB', localeOptions: { useGrouping: true, minimumFractionDigits: 2 } },
+      };
+      floatGridColumnCreate(gridId, fraction);
+      expect(float(1200.5, fraction)).toBe('1,200.5<span style="opacity: .5">0</span>');
+    });
+
+    it('should pad with a decimal point as the separator', () => {
+      const paddedOptions = { ...mockOptions, locale: 'en-GB', padToLength: 5 };
+      floatGridColumnCreate(gridId, paddedOptions);
+
+      expect(int(123, paddedOptions)).toBe('<span style="opacity: .5">00</span>123');
+      expect(int(123.45, paddedOptions)).toBe('<span style="opacity: .5">00</span>123');
+    });
+
     it('should work with different locales', () => {
       const deOptions = { ...mockOptions, locale: 'de-DE' };
       floatGridColumnCreate(gridId, deOptions);
