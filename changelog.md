@@ -5,6 +5,15 @@ All notable changes to `@dynamicforms/vue-grid` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.4] - 2026-12-16
+
+### Added
+
+- `useRecentlyAdded().markChanges(before, after, { keyField?, timeout?, equals? })` compares the records before and
+  after a change: a record whose key is new in `after` is marked as added (`state-adding`, arc flashes), a record that
+  differs from its counterpart in `before` as updated (`state-updated`). The default `equals` compares the
+  `JSON.stringify()` output of the two records. The grid's `recentlyAdded` prop does not require `markChanges`.
+
 ## [0.10.3] - 2026-12-04
 
 ### Changed

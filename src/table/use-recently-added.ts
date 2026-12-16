@@ -3,6 +3,15 @@ import type { MaybeRef, Ref } from 'vue';
 
 import type { RowValue } from './cell-renderers';
 
+export interface MarkChangesOptions<R extends object = RowValue> {
+  /** Field that holds the record's key. Default: the composable's `keyField`. */
+  keyField?: keyof R & string;
+  /** How long the marks stay, in ms. Default 250. */
+  timeout?: number;
+  /** Returns true when a record is unchanged. Default: equal `JSON.stringify()` output. */
+  equals?: (before: R, after: R) => boolean;
+}
+
 export interface UseRecentlyAdded {
   /**
    * Add pks to the recently-added list. Each is removed `timeout` ms (default 250) after its latest add; adding a pk
@@ -21,6 +30,12 @@ export interface UseRecentlyAdded {
   addRecentlyUpdated(pks: any[], timeout?: number): void;
   /** Returns true while a pk is in the recently-updated list. Reactive. */
   isPendingUpdate(pk: any): boolean;
+  /**
+   * Compares the records before and after a change: a record of `after` whose key is not in `before` goes to the
+   * recently-added list, one that differs from the record with its key in `before` to the recently-updated list, both
+   * with `timeout`. Records missing from `after` mark nothing.
+   */
+  markChanges<R extends object>(before: readonly R[], after: readonly R[], options?: MarkChangesOptions<R>): void;
   /**
    * Called by the grid to inform the composable of the currently visible row index range.
    * Must be called whenever the virtual scroll's visible range changes.
@@ -114,6 +129,10 @@ function useTimedSet({ rafTicker }: { rafTicker: boolean }) {
   }
 
   return { add, has, since };
+}
+
+function sameJson(before: unknown, after: unknown): boolean {
+  return JSON.stringify(before) === JSON.stringify(after);
 }
 
 /**
@@ -213,6 +232,24 @@ export function useRecentlyAdded(records: Ref<RowValue[]>, keyField: MaybeRef<st
     },
   );
 
+  function markChanges<R extends object>(
+    before: readonly R[],
+    after: readonly R[],
+    { keyField: field, timeout = DEFAULT_TIMEOUT, equals = sameJson }: MarkChangesOptions<R> = {},
+  ) {
+    const kf = (field ?? toValue(keyField)) as keyof R;
+    const previous = new Map(before.map((record) => [record[kf], record]));
+    const addedPks: any[] = [];
+    const updatedPks: any[] = [];
+    after.forEach((record) => {
+      const pk = record[kf];
+      if (!previous.has(pk)) addedPks.push(pk);
+      else if (!equals(previous.get(pk)!, record)) updatedPks.push(pk);
+    });
+    if (addedPks.length > 0) addRecentlyAdded(addedPks, timeout);
+    if (updatedPks.length > 0) updated.add(updatedPks, timeout);
+  }
+
   function setVisibleRange(range: { start: number; end: number }) {
     visibleRange.value = range;
   }
@@ -230,6 +267,7 @@ export function useRecentlyAdded(records: Ref<RowValue[]>, keyField: MaybeRef<st
     timeSinceAdded: added.since,
     addRecentlyUpdated: updated.add,
     isPendingUpdate: updated.has,
+    markChanges,
     setVisibleRange,
     triggerTopArc,
     triggerBottomArc,

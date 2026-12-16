@@ -21,7 +21,8 @@
  *    while the content shifts under the user's finger.
  *
  * It also tracks **which rows were just updated** (`isPendingUpdate`), on the same timed set as the
- * added rows but without `isAdding` and arc flashes.
+ * added rows but without `isAdding` and arc flashes. `markChanges` fills both lists from the records
+ * before and after a change.
  *
  * Timers and requestAnimationFrame are faked: the composable's whole contract is about when
  * things happen, and a real 250 ms would be 250 ms of test.
@@ -605,6 +606,96 @@ describe('useRecentlyAdded', () => {
       expect(api.topArcFlashTick.value).toBe(0);
       expect(api.bottomArcFlashTick.value).toBe(0);
       expect(api.topInsertedPks.value).toEqual([]);
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  describe('markChanges', () => {
+    it('marks records new in after as added and changed ones as updated, until the default timeout', async () => {
+      const before = rows(3);
+      const after = [
+        { id: 0, name: 'Row 0' },
+        { id: 1, name: 'Renamed' },
+        { id: 3, name: 'Row 3' },
+      ];
+      const { api, records } = mountComposable(before);
+      records.value = after;
+
+      api.markChanges(before, after);
+      await nextTick();
+
+      expect(after.map((r) => [api.isPendingAdd(r.id), api.isPendingUpdate(r.id)])).toEqual([
+        [false, false],
+        [false, true],
+        [true, false],
+      ]);
+      expect(api.isAdding.value).toBe(true);
+      vi.advanceTimersByTime(250);
+      expect(api.isPendingAdd(3)).toBe(false);
+      expect(api.isPendingUpdate(1)).toBe(false);
+    });
+
+    it('marks nothing when after holds the same records, in another order and without the removed ones', () => {
+      const before = rows(3);
+      const { api } = mountComposable(before);
+
+      api.markChanges(before, [
+        { id: 2, name: 'Row 2' },
+        { id: 0, name: 'Row 0' },
+      ]);
+
+      [0, 1, 2].forEach((pk) => {
+        expect(api.isPendingAdd(pk)).toBe(false);
+        expect(api.isPendingUpdate(pk)).toBe(false);
+      });
+      expect(api.isAdding.value).toBe(false);
+    });
+
+    it('flashes the arc for an added record outside the viewport', async () => {
+      const before = rows(10);
+      const after = [{ id: 99, name: 'New' }, ...before];
+      const { api, records } = mountComposable(before);
+      api.setVisibleRange({ start: 4, end: 8 });
+      records.value = after;
+
+      api.markChanges(before, after);
+      await nextTick();
+
+      expect(api.topArcFlashTick.value).toBe(1);
+      expect(api.topInsertedPks.value).toEqual([99]);
+    });
+
+    it('honours timeout, keyField and equals', () => {
+      const before = [{ key: 'a', name: 'A', seen: 1 }];
+      const after = [
+        { key: 'a', name: 'A', seen: 2 },
+        { key: 'b', name: 'B', seen: 1 },
+      ];
+      const { api } = mountComposable([]);
+
+      api.markChanges(before, after, { keyField: 'key', timeout: 900, equals: (x, y) => x.name === y.name });
+      expect(api.isPendingUpdate('a')).toBe(false);
+      expect(api.isPendingAdd('b')).toBe(true);
+
+      api.markChanges(before, [{ key: 'a', name: 'A2', seen: 1 }], { keyField: 'key', timeout: 900 });
+      vi.advanceTimersByTime(899);
+      expect(api.isPendingAdd('b')).toBe(true);
+      expect(api.isPendingUpdate('a')).toBe(true);
+      vi.advanceTimersByTime(1);
+      expect(api.isPendingUpdate('a')).toBe(false);
+    });
+
+    it('uses the composable keyField when the options give none', () => {
+      const before = [{ code: 'x', v: 1 }];
+      const { api } = mountComposable([], 'code');
+
+      api.markChanges(before, [
+        { code: 'x', v: 2 },
+        { code: 'y', v: 1 },
+      ]);
+
+      expect(api.isPendingUpdate('x')).toBe(true);
+      expect(api.isPendingAdd('y')).toBe(true);
     });
   });
 

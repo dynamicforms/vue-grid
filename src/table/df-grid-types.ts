@@ -118,7 +118,7 @@ export interface GridProps extends SelectionProps {
    *
    * The grid calls `recentlyAdded.setVisibleRange()` automatically as the viewport scrolls.
    */
-  recentlyAdded?: UseRecentlyAdded;
+  recentlyAdded?: Omit<UseRecentlyAdded, 'markChanges'>;
 
   /**
    * Peak opacity for the incoming-records arc overlay (0–1). Applies to the first flash;

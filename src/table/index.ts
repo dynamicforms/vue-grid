@@ -22,6 +22,6 @@ export { type SelectionMode } from './selection';
 export { default as DfGridHeader } from './df-grid-header.vue';
 export { GridCard, SortingIndicator } from './helpers';
 export { default as IncomingArc } from './incoming-arc.vue';
-export { useRecentlyAdded, type UseRecentlyAdded } from './use-recently-added';
+export { type MarkChangesOptions, useRecentlyAdded, type UseRecentlyAdded } from './use-recently-added';
 export { translate, translateStrings } from './translations';
 export { type GridViewChangeEvent, type GridViewChangeReason, type GridViewState } from './use-view-change';
