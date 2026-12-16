@@ -12,7 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `useRecentlyAdded().markChanges(before, after, { keyField?, timeout?, equals? })` compares the records before and
   after a change: a record whose key is new in `after` is marked as added (`state-adding`, arc flashes), a record that
   differs from its counterpart in `before` as updated (`state-updated`). The default `equals` compares the
-  `JSON.stringify()` output of the two records. The grid's `recentlyAdded` prop does not require `markChanges`.
+  `JSON.stringify()` output of the two records.
+- `RecentlyAddedState`: the type of the grid's `recentlyAdded` prop, `UseRecentlyAdded` without `markChanges`.
+  `UseRecentlyAdded` extends it with `markChanges`.
 
 ## [0.10.3] - 2026-12-04
 

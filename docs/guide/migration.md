@@ -113,10 +113,11 @@ its own classes instead.
 The `UseRecentlyAdded` interface has two more required members, `addRecentlyUpdated(pks, timeout?)` and
 `isPendingUpdate(pk)`, and the grid calls `isPendingUpdate(pk)` for every row when `recentlyAdded` is set. An object
 built by `useRecentlyAdded()` has them. An object of another origin passed as `recentlyAdded` (a wrapper, an adapter
-or a test double) adds them:
+or a test double) adds them. Such an object is typed as `RecentlyAddedState` (from 0.10.4), the prop's type, which
+`UseRecentlyAdded` extends with `markChanges`:
 
 ```typescript
-const recentlyAdded: UseRecentlyAdded = {
+const recentlyAdded: RecentlyAddedState = {
   ...ownImplementation,
   addRecentlyUpdated: () => {},
   isPendingUpdate: () => false,

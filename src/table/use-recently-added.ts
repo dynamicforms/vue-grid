@@ -12,7 +12,8 @@ export interface MarkChangesOptions<R extends object = RowValue> {
   equals?: (before: R, after: R) => boolean;
 }
 
-export interface UseRecentlyAdded {
+/** State the grid's `recentlyAdded` prop reads and drives. */
+export interface RecentlyAddedState {
   /**
    * Add pks to the recently-added list. Each is removed `timeout` ms (default 250) after its latest add; adding a pk
    * that is still listed restarts its timeout. A pk whose record arrives in `records` after the call flashes its arc
@@ -30,12 +31,6 @@ export interface UseRecentlyAdded {
   addRecentlyUpdated(pks: any[], timeout?: number): void;
   /** Returns true while a pk is in the recently-updated list. Reactive. */
   isPendingUpdate(pk: any): boolean;
-  /**
-   * Compares the records before and after a change: a record of `after` whose key is not in `before` goes to the
-   * recently-added list, one that differs from the record with its key in `before` to the recently-updated list, both
-   * with `timeout`. Records missing from `after` mark nothing.
-   */
-  markChanges<R extends object>(before: readonly R[], after: readonly R[], options?: MarkChangesOptions<R>): void;
   /**
    * Called by the grid to inform the composable of the currently visible row index range.
    * Must be called whenever the virtual scroll's visible range changes.
@@ -65,6 +60,16 @@ export interface UseRecentlyAdded {
    * Scroll, wheel, swipe and pinch events are NOT affected.
    */
   isAdding: Ref<boolean>;
+}
+
+/** Return value of `useRecentlyAdded()`. */
+export interface UseRecentlyAdded extends RecentlyAddedState {
+  /**
+   * Compares the records before and after a change: a record of `after` whose key is not in `before` goes to the
+   * recently-added list, one that differs from the record with its key in `before` to the recently-updated list, both
+   * with `timeout`. Records missing from `after` mark nothing.
+   */
+  markChanges<R extends object>(before: readonly R[], after: readonly R[], options?: MarkChangesOptions<R>): void;
 }
 
 const DEFAULT_TIMEOUT = 250;

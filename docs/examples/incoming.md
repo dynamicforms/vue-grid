@@ -36,6 +36,8 @@ change (a save, an applied push, a reload):
   with `addRecentlyUpdated`.
 - Records that are equal in both, and records missing from `after`, mark nothing. A change that leaves the records as
   they were (e.g. the echo of the user's own save, already applied) marks no row.
+- `before` is a snapshot the change leaves untouched: a new array with new records in `after`. A change that mutates
+  the same array or the same record objects in place makes `before` equal to `after` and marks nothing.
 - `keyField` defaults to the composable's `keyField`, `timeout` to 250 ms. `equals(before, after)` returns true for an
   unchanged record; the default compares the `JSON.stringify()` output of the two records, so it sees changes in nested
   values and treats records whose keys are in a different order as changed.
