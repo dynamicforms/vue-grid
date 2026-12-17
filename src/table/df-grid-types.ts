@@ -5,7 +5,7 @@ import { GridSortEvent, SortState } from './columns-sorting';
 import { GridClickEvent } from './df-grid-mouse-events';
 import type { CellAttrs } from './helpers/aria';
 import { SelectionEmits, SelectionProps } from './selection';
-import { UseRecentlyAdded } from './use-recently-added';
+import type { RecentlyAddedState } from './use-recently-added';
 import { GridViewChangeEvent, type GridViewState } from './use-view-change';
 
 export interface GridProps extends SelectionProps {
@@ -118,7 +118,7 @@ export interface GridProps extends SelectionProps {
    *
    * The grid calls `recentlyAdded.setVisibleRange()` automatically as the viewport scrolls.
    */
-  recentlyAdded?: UseRecentlyAdded;
+  recentlyAdded?: RecentlyAddedState;
 
   /**
    * Peak opacity for the incoming-records arc overlay (0–1). Applies to the first flash;

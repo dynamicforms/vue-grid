@@ -31,7 +31,7 @@ The main grid component. Handles column layout, virtual scrolling, sorting, and 
 | `rowClass` | `(item: RowValue, index: number) => string \| string[] \| Record<string, boolean>` | — |
 | `selectionMode` | `SelectionMode` | `null` |
 | `selectionKeys` | `Set<any>` | — |
-| `recentlyAdded` | `UseRecentlyAdded` | — |
+| `recentlyAdded` | `RecentlyAddedState` | — |
 | `incomingArcMaxOpacity` | `number` | `1` |
 | `excessiveScrollThreshold` | `number` | — |
 | `ariaLabel` | `string` | — |

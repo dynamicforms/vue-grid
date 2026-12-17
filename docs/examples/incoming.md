@@ -27,6 +27,27 @@ When you call `addRecentlyUpdated(pks, timeout?)`:
   not start again.
 - No arc flashes and `isAdding` is not raised.
 
+When you call `markChanges(before, after, { keyField?, timeout?, equals? })` with the records before and after a
+change (a save, an applied push, a reload):
+
+- Each record of `after` whose key is not in `before` goes to the recently-added list, as with `addRecentlyAdded`
+  (arc flashes and `isAdding` included).
+- Each record of `after` that differs from the record with its key in `before` goes to the recently-updated list, as
+  with `addRecentlyUpdated`.
+- Records that are equal in both, and records missing from `after`, mark nothing. A change that leaves the records as
+  they were (e.g. the echo of the user's own save, already applied) marks no row.
+- `before` is a snapshot the change leaves untouched: a new array with new records in `after`. A change that mutates
+  the same array or the same record objects in place makes `before` equal to `after` and marks nothing.
+- `keyField` defaults to the composable's `keyField`, `timeout` to 250 ms. `equals(before, after)` returns true for an
+  unchanged record; the default compares the `JSON.stringify()` output of the two records, so it sees changes in nested
+  values and treats records whose keys are in a different order as changed.
+
+```typescript
+const before = records.value;
+records.value = await api.list();
+recentlyAdded.markChanges(before, records.value, { timeout: 900 });
+```
+
 The arc flashes at `incomingArcMaxOpacity` (default 1) on the first trigger and then fades linearly to zero over
 800 ms. If triggered again within 1.5 s, each successive flash starts a further 15 % of `incomingArcMaxOpacity` lower
 than the one before, down to a floor of 0.15 × `incomingArcMaxOpacity`.
@@ -88,6 +109,9 @@ recentlyAdded.addRecentlyUpdated([4], 600)
 
 // Reactive: true while pk is in the recently-updated list.
 recentlyAdded.isPendingUpdate(pk)
+
+// Compare records before and after a change: new keys → added, changed records → updated.
+recentlyAdded.markChanges(before, after, { keyField: 'id', timeout: 600, equals: (a, b) => a.version === b.version })
 
 // The row index range the grid currently shows; start is inclusive, end exclusive.
 // The grid keeps it up to date and the arc detection compares new rows against it.
